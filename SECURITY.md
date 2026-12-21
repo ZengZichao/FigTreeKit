@@ -7,9 +7,14 @@ Only the latest release line is supported. Security fixes are made to
 Older releases do not receive backports; upgrade to the latest tag on
 PyPI instead.
 
+| Version | Supported |
+|---------|-----------|
+| Latest release (currently `1.1.x`) | ✅ |
+| Older releases | ❌ |
+
 ## Reporting a vulnerability
 
-Please use **GitHub's private vulnerability reporting** for this
+Please use [**GitHub's private vulnerability reporting**](https://github.com/ZengZichao/FigTreeKit/security/advisories/new) for this
 repository (Security tab → "Report a vulnerability"). That keeps the
 report, the discussion and the fix coordination out of the public issue
 tracker until a release is ready.

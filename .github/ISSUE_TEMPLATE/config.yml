@@ -1,0 +1,11 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Documentation
+    url: https://github.com/ZengZichao/FigTreeKit/blob/main/docs/README.md
+    about: Read the user manual, comparison matrix, and changelog before opening an issue.
+  - name: Usage questions and discussions
+    url: https://github.com/ZengZichao/FigTreeKit/discussions
+    about: Ask questions and share ideas with other users.
+  - name: Report a security vulnerability
+    url: https://github.com/ZengZichao/FigTreeKit/security/advisories/new
+    about: Report vulnerabilities privately as described in SECURITY.md.

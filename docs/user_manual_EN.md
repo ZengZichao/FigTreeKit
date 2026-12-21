@@ -1,22 +1,36 @@
 # FigTreeKit User Manual
 
-[中文文档](https://github.com/ZengZichao/FigTreeKit/blob/main/docs/user_manual_CN.md) | [English](#)
+[中文](user_manual_CN.md) | English | [Docs index](README.md) | [Project README](../README_EN.md)
 
 **Version**: 1.1.4 | **License**: GPL-2.0-or-later | **Python**: 3.11 | **Platform**: macOS (Apple Silicon) and Ubuntu Linux
 
 FigTreeKit is a Python library for programmatic styling of phylogenetic trees for FigTree visualization. It generates FigTree-compatible Nexus files with full annotation support (`[&!hilight]`, `[&!color]`, `[&!font]`), supports taxonomy-aware clade collapse, and integrates command-line image rendering.
 
+## Table of Contents
+
+- [1. Installation](#1-installation)
+- [2. Input Formats](#2-input-formats)
+- [3. Command-Line Interface — Complete Reference](#3-command-line-interface--complete-reference)
+- [4. Python API — Complete Reference](#4-python-api--complete-reference)
+- [5. Configuration File (JSON)](#5-configuration-file-json)
+- [6. Rendering](#6-rendering)
+- [7. Taxonomy Analysis Workflow](#7-taxonomy-analysis-workflow)
+- [8. Batch Processing](#8-batch-processing)
+- [9. Exit Codes](#9-exit-codes)
+- [10. Troubleshooting](#10-troubleshooting)
+- [11. FigTree Parameter Reference (--set keys)](#11-figtree-parameter-reference---set-keys)
+
 ---
 
 ## 1. Installation
 
-### From PyPI (recommended)
+### 1.1 From PyPI (recommended)
 
 ```bash
 pip install figtreekit
 ```
 
-### From source
+### 1.2 From source
 
 ```bash
 git clone https://github.com/ZengZichao/FigTreeKit.git
@@ -24,16 +38,19 @@ cd FigTreeKit
 pip install -e .
 ```
 
-### Dependencies
+### 1.3 Dependencies
 
 | Package | Version | Required | Purpose |
 |---------|---------|----------|---------|
+| Python | >=3.11 (3.11 verified in CI) | Yes | Runtime |
 | biopython | >=1.80, <2.0 | Yes | Tree parsing (Bio.Phylo); bracket-comment preservation requires ≥1.80 |
-| psutil | any | No | Memory logging |
+| psutil | any | No | DEBUG-level memory logging |
 | tqdm | any | No | Progress bars (batch mode) |
+| pillow | >=10.0 (`figtreekit[render]`) | No | Post-render background/foreground pass for raster output |
 | Java 8+ | any | No | Image rendering via FigTree JAR |
+| Apache Ant | any | No | Rebuilding the FigTree JAR from source (`--setup-figtree`) |
 
-### Verify installation
+### 1.4 Verify installation
 
 ```bash
 figtreekit --self-test
@@ -44,27 +61,29 @@ figtreekit --version
 
 ## 2. Input Formats
 
-### Tree Files
+### 2.1 Tree Files
 
 | Format | Extensions | Description |
 |--------|-----------|-------------|
 | Newick | `.nwk`, `.newick`, `.tree`, `.tre`, `.treefile`, `.nh`, `.nhy`, `.nhx` | Standard phylogenetic tree format |
 | Nexus | `.nex`, `.nexus`, `.nx` | Extended format with metadata blocks |
-| PhyloXML | `.xml`, `.phyloxml` | XML-based phylogenetic format |
+| PhyloXML | `.xml`, `.phyloxml` | XML-based phylogenetic format (recognized by format detection/validation only; not usable for style injection, rejected by `--validate` with exit code 3) |
 
-### Sequence Files (validated formats; only FASTA/FASTQ are used for cross-validation)
+### 2.2 Sequence Files (validated formats; only FASTA/FASTQ are used for cross-validation)
 
-| Format | Extensions |
-|--------|-----------|
-| FASTA | `.fasta`, `.fa`, `.fas`, `.fna`, `.faa`, `.ffn`, `.frn` |
-| FASTQ | `.fastq`, `.fq` |
-| GenBank | `.gb`, `.gbk`, `.genbank` |
-| EMBL | `.embl` |
-| Stockholm | `.stockholm`, `.sto` |
-| Phylip | `.phylip`, `.phy` |
-| Clustal | `.clustal`, `.aln` |
+| Format | Extensions | Description |
+|--------|-----------|-------------|
+| FASTA | `.fasta`, `.fa`, `.fas`, `.fna`, `.faa`, `.ffn`, `.frn` | Standard sequence format; only FASTA/FASTQ are supported for tree cross-validation |
+| FASTQ | `.fastq`, `.fq` | Sequencing reads with quality scores |
+| GenBank | `.gb`, `.gbk`, `.genbank` | GenBank annotation format |
+| EMBL | `.embl` | EMBL sequence format |
+| Stockholm | `.stockholm`, `.sto` | Multiple sequence alignment format |
+| Phylip | `.phylip`, `.phy` | Phylip alignment format |
+| Clustal | `.clustal`, `.aln` | Clustal alignment format |
 
-### Taxonomy Mapping Files
+> Sequence formats are used only for `--validate` input checks (and FASTA/FASTQ additionally for `--sequences` cross-validation); they are not used for tree styling.
+
+### 2.3 Taxonomy Mapping Files
 
 Two-column TSV/CSV format (auto-detected), with or without header:
 
@@ -77,7 +96,7 @@ GB_GCA_000252485.1	d__Bacteria;p__Cyanobacteriota;c__Cyanobacteriia;o__Cyanobact
 
 ## 3. Command-Line Interface — Complete Reference
 
-### Synopsis
+### 3.1 Synopsis
 
 ```
 figtreekit [input] [-o OUTPUT] [OPTIONS]
@@ -85,16 +104,16 @@ figtreekit [input] [-o OUTPUT] [OPTIONS]
 
 `input` can be a single tree file or a directory (batch mode).
 
-### 3.1 General Options
+### 3.2 General Options
 
 | Option | Description |
 |--------|-------------|
 | `-h`, `--help` | Show help message and exit |
 | `--version` | Show version, git commit hash, python and dependency versions |
 | `--self-test` | Run built-in diagnostic checks (11 tests) |
-| `-v` | Increase verbosity: `-v` = INFO, `-vv` = DEBUG logging |
-| `-q` | Quiet mode (raise the log level to ERROR, suppressing WARNING as well as INFO; the default level is WARNING) |
-| `-o OUTPUT` | Output Nexus file path (or directory in batch mode) |
+| `-v`, `--verbose` | Increase verbosity: `-v` = INFO, `-vv` = DEBUG logging |
+| `-q`, `--quiet` | Quiet mode (raise the log level to ERROR, suppressing WARNING as well as INFO; the default level is WARNING) |
+| `-o`, `--output OUTPUT` | Output Nexus file path (or directory in batch mode) |
 | `--validate` | Validate input file only (no output) |
 | `--config FILE` | JSON configuration file (see Section 5) |
 | `--log-file FILE` | Write log output to file (UTF-8). The file handler itself is set to DEBUG, but records are first filtered by the logger level chosen with `-v`/`-q`: the file sees every level only with `-vv`, and `-q` limits it to ERROR |
@@ -103,7 +122,7 @@ figtreekit [input] [-o OUTPUT] [OPTIONS]
 | `--strip-annotations` | Strip bracket comments (NHX/bootstrap/posterior) to reduce file size |
 | `--low-memory` | Low-memory mode for large trees (>10k tips) |
 
-### 3.2 Layout Options
+### 3.3 Layout Options
 
 | Option | Values | Default | Description |
 |--------|--------|---------|-------------|
@@ -111,7 +130,7 @@ figtreekit [input] [-o OUTPUT] [OPTIONS]
 | `--expansion INT` | >= 0 | `50` | Layout expansion value |
 | `--zoom FLOAT` | > 0 | `1.0` | Layout zoom factor |
 
-### 3.3 Appearance Options
+### 3.4 Appearance Options
 
 | Option | Description |
 |--------|-------------|
@@ -121,7 +140,7 @@ figtreekit [input] [-o OUTPUT] [OPTIONS]
 | `--foreground-color #RRGGBB` | Foreground (branch) color |
 | `--selection-color #RRGGBB` | Selection highlight color |
 
-### 3.4 Tree Rooting and Transform
+### 3.5 Tree Rooting and Transform
 
 | Option | Description |
 |--------|-------------|
@@ -132,7 +151,7 @@ figtreekit [input] [-o OUTPUT] [OPTIONS]
 | `--order {increasing,decreasing}` | Branch ordering by node density |
 | `--order-branches` | Enable branch ordering (increasing node density) |
 
-### 3.5 Tip Labels
+### 3.6 Tip Labels
 
 | Option | Description |
 |--------|-------------|
@@ -143,7 +162,7 @@ figtreekit [input] [-o OUTPUT] [OPTIONS]
 | `--font-style 0-3` | 0=plain, 1=bold, 2=italic, 3=bold-italic |
 | `--label-color #RRGGBB` | Tip label color (internally calls `set_tip_label_colors()`, which writes `!color` annotations; a literal `tipLabels.color` value may not be honored by headless rendering) |
 
-### 3.6 Node Labels
+### 3.7 Node Labels
 
 | Option | Description |
 |--------|-------------|
@@ -151,7 +170,7 @@ figtreekit [input] [-o OUTPUT] [OPTIONS]
 | `--node-labels-hide` | Hide node labels |
 | `--node-display-attribute ATTR` | Attribute to display (e.g. "height", "support") |
 
-### 3.7 Branch Labels
+### 3.8 Branch Labels
 
 | Option | Description |
 |--------|-------------|
@@ -159,7 +178,7 @@ figtreekit [input] [-o OUTPUT] [OPTIONS]
 | `--branch-labels-hide` | Hide branch labels |
 | `--branch-display-attribute ATTR` | Attribute to display (e.g. "length", "posterior") |
 
-### 3.8 Scale Bar and Scale Axis
+### 3.9 Scale Bar and Scale Axis
 
 | Option | Description |
 |--------|-------------|
@@ -170,7 +189,7 @@ figtreekit [input] [-o OUTPUT] [OPTIONS]
 | `--root-age FLOAT` | Root age for time scale (>= 0) |
 | `--scale-factor FLOAT` | Scale factor multiplier (> 0) |
 
-### 3.9 Polar Layout
+### 3.10 Polar Layout
 
 | Option | Description |
 |--------|-------------|
@@ -178,27 +197,27 @@ figtreekit [input] [-o OUTPUT] [OPTIONS]
 | `--root-angle DEG` | Root angle in degrees (0–360) |
 | `--align-tip-labels` | Align tip labels radially (applies to the layout selected with `--layout`: rectilinear, radial, or polar) |
 
-### 3.10 Radial Layout
+### 3.11 Radial Layout
 
 | Option | Description |
 |--------|-------------|
 | `--radial-spread FLOAT` | Radial spread factor (>= 0) |
 
-### 3.11 Rectilinear Layout
+### 3.12 Rectilinear Layout
 
 | Option | Description |
 |--------|-------------|
 | `--curvature INT` | Branch curvature value (>= 0) |
 | `--root-length INT` | Root branch length in pixels (>= 0) |
 
-### 3.12 Legend
+### 3.13 Legend
 
 | Option | Description |
 |--------|-------------|
 | `--legend-show` | Show legend |
 | `--legend-position {top,bottom,left,right}` | Legend position (default: top) |
 
-### 3.13 Clade Collapse
+### 3.14 Clade Collapse
 
 | Option | Description |
 |--------|-------------|
@@ -218,7 +237,7 @@ figtreekit [input] [-o OUTPUT] [OPTIONS]
 --collapse-taxa "TaxonA,TaxonB,label=MyClade,type=cartoon"
 ```
 
-### 3.14 Clade Coloring and Highlighting
+### 3.15 Clade Coloring and Highlighting
 
 | Option | Description |
 |--------|-------------|
@@ -245,7 +264,7 @@ figtreekit tree.nwk -o out.nex --color-clade "A,B,C:#2196F3" --color-all
 figtreekit tree.nwk -o out.nex --font-clade "A,B,C:Arial-BOLD-14"
 ```
 
-### 3.15 Taxonomy Analysis
+### 3.16 Taxonomy Analysis
 
 | Option | Description |
 |--------|-------------|
@@ -260,14 +279,14 @@ figtreekit tree.nwk -o out.nex --font-clade "A,B,C:Arial-BOLD-14"
 | `--check-monophyly NAME` | Check if a group is monophyletic. Supports special IDs: LUCA/LACA/LBCA/root. Repeatable. |
 | `--check-taxonomy` | Check taxonomy completeness for all tips and exit |
 
-### 3.16 Multi-Tree Handling
+### 3.17 Multi-Tree Handling
 
 | Option | Description |
 |--------|-------------|
 | `--multi-tree MODE` | Strategy: `split`, `first`, `last`, `random`, `all` (= split), `ask` (default) |
 | `--seed N` | Random seed for `--multi-tree random` |
 
-### 3.17 Sequence Cross-Validation
+### 3.18 Sequence Cross-Validation
 
 | Option | Description |
 |--------|-------------|
@@ -276,7 +295,7 @@ figtreekit tree.nwk -o out.nex --font-clade "A,B,C:Arial-BOLD-14"
 | `--no-cross-check` | Skip tree-sequence cross-validation |
 | `--skip-length-check` | Skip sequence length uniformity check |
 
-### 3.18 Rendering
+### 3.19 Rendering
 
 | Option | Description |
 |--------|-------------|
@@ -285,7 +304,7 @@ figtreekit tree.nwk -o out.nex --font-clade "A,B,C:Arial-BOLD-14"
 | `--render-width PX` | Render width in pixels (default: 1200) |
 | `--render-height PX` | Render height in pixels (default: 800) |
 
-### 3.19 FigTree Setup
+### 3.20 FigTree Setup
 
 | Option | Description |
 |--------|-------------|
@@ -293,7 +312,7 @@ figtreekit tree.nwk -o out.nex --font-clade "A,B,C:Arial-BOLD-14"
 | `--check-figtree` | Check FigTree JAR availability and status |
 | `--figtree-jar PATH` | Path to an existing FigTree JAR |
 
-### 3.20 Advanced: Arbitrary FigTree Parameters
+### 3.21 Advanced: Arbitrary FigTree Parameters
 
 | Option | Description |
 |--------|-------------|
@@ -358,6 +377,7 @@ styler = FigTreeStyler()            # Empty, load later
 | Method | Parameters | Description |
 |--------|-----------|-------------|
 | `set_tip_labels(**kwargs)` | `is_shown`, `font_name`, `font_size`, `font_style` | Tip label settings. `color` and `align` are not valid mapping keys — they are written out verbatim as unrecognized `tipLabels.*` settings (a literal `tipLabels.color` may not be honored by headless rendering); use `set_tip_label_colors()` for label color and `set_align_tip_labels()` for alignment |
+| `set_tip_label_colors(color)` | `#RRGGBB` | Write a `[&!color=...]` node annotation per tip and set `colorAttribute="!color"` |
 | `set_node_labels(**kwargs)` | `is_shown`, `display_attribute`, `font_name`, `font_size` | Node label settings |
 | `set_branch_labels(**kwargs)` | `is_shown`, `display_attribute`, `font_name`, `font_size` | Branch label settings |
 | `set_align_tip_labels(align=True)` | — | Align tip labels radially for the currently active layout (rectilinear / radial / polar) |
@@ -375,6 +395,13 @@ styler = FigTreeStyler()            # Empty, load later
 | Method | Parameters | Description |
 |--------|-----------|-------------|
 | `set_legend(**kwargs)` | `is_shown`, `position` | Legend settings |
+
+#### Node Decorations
+
+| Method | Parameters | Description |
+|--------|-----------|-------------|
+| `set_node_bars(**kwargs)` | `is_shown` and FigTree `nodeBars.*` mapping keys | Node bar decorations |
+| `set_node_shapes(**kwargs)` | `is_shown` and FigTree `nodeShapes.*` mapping keys | Node shape decorations |
 
 #### Tree Properties
 
@@ -400,8 +427,8 @@ styler = FigTreeStyler()            # Empty, load later
 
 | Method | Description |
 |--------|-------------|
-| `collapse_clade(taxon_names, label=None, collapse_type="collapse")` | Collapse clade by taxon names |
-| `cartoon_clade(taxon_names, label=None)` | Collapse in cartoon style |
+| `collapse_clade(taxon_names, label=None, collapse_type="collapse", allow_partial=False)` | Collapse clade by taxon names |
+| `cartoon_clade(taxon_names, label=None, allow_partial=False)` | Collapse in cartoon style |
 | `collapse_by_group(group_name, pattern=None, mapping_file=None, label=None, collapse_type="collapse")` | Collapse by taxonomic group name |
 | `clear_collapses()` | Remove all collapse annotations |
 | `get_collapses()` | Return list of current collapses |
@@ -542,6 +569,8 @@ figtreekit --setup-figtree
 figtreekit --check-figtree
 ```
 
+`--setup-figtree` downloads the official FigTree v1.4.4 source from GitHub, copies the four FigTreeKit patches from `_figtree_patch/src/figtree/` into the source tree (`treeviewer/treelayouts/RadialTreeLayout.java`, `treeviewer/decorators/AttributableDecorator.java`, `treeviewer/decorators/DiscreteColourDecorator.java`, and `treeviewer/painters/ScaleAxisPainter.java`), adjusts `build.xml` source/target levels for modern JDKs, patches the `javax.activation` dependency in `DiscreteColourScaleDialog.java`, and runs `ant dist`. The compiled JAR defaults to `~/.figtreekit/figtree/dist/figtree.jar`; a JAR passed explicitly with `--figtree-jar` is recorded in `~/.figtreekit/figtree_path.txt`. See [`_figtree_patch/README.md`](../_figtree_patch/README.md) for the equivalent manual build steps.
+
 ### Use existing FigTree JAR
 
 ```bash
@@ -584,9 +613,7 @@ figtreekit tree.nwk -o out.nex \
 ### Complete API workflow
 
 ```python
-from figtreekit import FigTreeStyler, LayoutType
-from figtreekit.taxonomy import TaxonomyMapper, MonophylyAnalyzer
-from figtreekit._renderer import render_with_figtree
+from figtreekit import FigTreeStyler, LayoutType, render_with_figtree
 
 # Load and configure
 styler = FigTreeStyler("tree.nwk")
@@ -628,6 +655,8 @@ figtreekit trees_dir/ -o output_dir/ --layout polar --config style.json --force
 | 2 | Usage error | Invalid command-line arguments, missing input |
 | 3 | Data error | Invalid input data (malformed tree, bad sequences) |
 | 130 | Interrupted | User pressed Ctrl+C (SIGINT) or SIGTERM received |
+
+> These exit codes are centrally defined by the `ExitCode` (`IntEnum`) in `figtreekit/_cli.py`; the numeric values match the table above.
 
 ---
 
@@ -685,388 +714,3 @@ Common keys for `--set KEY=VALUE`:
 | `trees.orderType` | string | Increasing/Decreasing Node Density |
 
 > **Note**: Polar layout angles are stored as FigTree's internal slider values. For the angular range the stored value is (360 − angle) × 1000, so `--set polarLayout.angularRange=180000` equals 180° and `--set polarLayout.angularRange=0` equals 360°. The root angle carries an additional offset: the stored value is (angle − 180) × 1000, so `--set polarLayout.rootAngle=90000` equals 270°. The Python API `set_polar_layout(angular_range=180)` accepts degrees directly.
-# FigTreeKit User Manual
-
-## Installation
-
-```bash
-pip install figtreekit
-```
-
-Verify installation:
-```bash
-figtreekit --self-test
-```
-
-## Input Formats
-
-### Tree Files
-
-| Format | Extensions | Description |
-|--------|-----------|-------------|
-| Newick | `.nwk`, `.newick`, `.tree`, `.tre`, `.treefile`, `.nh`, `.nhy`, `.nhx` | Standard phylogenetic tree format |
-| Nexus | `.nex`, `.nexus`, `.nx` | Extended format with metadata blocks |
-| PhyloXML | `.xml`, `.phyloxml` | XML-based phylogenetic format |
-
-### Sequence Files (validated formats; only FASTA/FASTQ are used for cross-validation)
-
-| Format | Extensions | Description |
-|--------|-----------|-------------|
-| FASTA | `.fasta`, `.fa`, `.fas`, `.fna`, `.faa`, `.ffn`, `.frn` | Standard sequence format |
-| FASTQ | `.fastq`, `.fq` | Sequencing reads with quality |
-| GenBank | `.gb`, `.gbk`, `.genbank` | GenBank annotated format |
-| EMBL | `.embl` | EMBL sequence format |
-| Stockholm | `.stockholm`, `.sto` | Multiple sequence alignment format |
-| Phylip | `.phylip`, `.phy` | Phylip alignment format |
-| Clustal | `.clustal`, `.aln` | Clustal alignment format |
-
-### Taxonomy Mapping Files
-
-Two-column TSV/CSV format (auto-detected):
-
-With header:
-```
-name	taxonomy
-GB_GCA_000252485.1	d__Bacteria;p__Cyanobacteriota;c__Cyanobacteriia;o__Cyanobacteriales;f__Prochloraceae;g__Prochloron;s__
-```
-
-Without header:
-```
-GB_GCA_000252485.1	d__Bacteria;p__Cyanobacteriota;c__Cyanobacteriia;o__Cyanobacteriales;f__Prochloraceae;g__Prochloron;s__
-```
-
-## Exit Codes
-
-| Code | Meaning | Description |
-|------|---------|-------------|
-| 0 | Success | All operations completed successfully |
-| 1 | Runtime error | Dependency issues, self-test failures, unexpected errors |
-| 2 | Usage error | Invalid command-line arguments, missing input |
-| 3 | Data error | Invalid input data (malformed tree, bad sequences) |
-| 130 | Interrupted | User pressed Ctrl+C (SIGINT) or SIGTERM received |
-
-> These exit codes are centrally defined by the `ExitCode` (`IntEnum`) in `figtreekit/_cli.py`; their numeric values match this table exactly.
-
-## Command Line Usage
-
-### Basic Commands
-
-```bash
-figtreekit input.tre -o output.nex
-figtreekit input.tre --validate
-figtreekit --version    # Show version, git commit hash, python and dependency versions
-figtreekit --self-test
-figtreekit --help
-```
-
-### Tree Styling
-
-```bash
-figtreekit input.tre -o out.nex --layout polar --tip-labels-show
-figtreekit input.tre -o out.nex --branch-width 2.0 --background-color "#FFFFFF"
-figtreekit input.tre -o out.nex --font-name Arial --font-size 12
-figtreekit input.tre -o out.nex --node-labels-show --node-display-attribute height
-```
-
-### Clade Collapse
-
-```bash
-figtreekit tree.nwk -o out.nex --clade Cyanobacteriota
-figtreekit tree.nwk -o out.nex --clade Cyanobacteriota --strict
-figtreekit tree.nwk -o out.nex --clade Cyanobacteriota --clade Proteobacteria
-# Nested collapse: collapse inner and outer clades simultaneously
-figtreekit tree.nwk -o out.nex --clade Phylum --clade Class
-```
-
-### Tree Rooting
-
-```bash
-figtreekit tree.nwk -o out.nex --rooted      # Set tree as rooted
-figtreekit tree.nwk -o out.nex --unrooted    # Set tree as unrooted
-```
-
-### Multi-Tree Handling
-
-```bash
-figtreekit multi.nex -o out.nex --multi-tree split
-figtreekit multi.nex -o out.nex --multi-tree first
-figtreekit multi.nex -o out.nex --multi-tree last
-figtreekit multi.nex -o out.nex --multi-tree random
-figtreekit multi.nex -o out.nex --multi-tree all    # same as split
-```
-
-### Taxonomy Configuration
-
-```bash
-figtreekit tree.nwk -o out.nex --taxonomy-delimiter-mode greedy
-figtreekit tree.nwk -o out.nex --taxonomy-table-sep "|"
-figtreekit tree.nwk -o out.nex --taxonomy-source-priority table
-figtreekit tree.nwk -o out.nex --taxonomy-levels "k:kingdom,ss:subspecies"
-figtreekit tree.nwk -o out.nex --table-sep ","
-figtreekit tree.nwk -o out.nex --taxonomy-mapping-file taxonomy.tsv
-figtreekit tree.nwk -o out.nex --ignore-malformed
-```
-
-### Sequence Validation
-
-```bash
-figtreekit sequences.fasta --validate
-figtreekit sequences.fasta --validate --mol-type DNA
-figtreekit aligned.fasta --validate --skip-length-check
-figtreekit tree.nwk -o out.nex --sequences sequences.fasta
-figtreekit tree.nwk --validate --sequences sequences.fasta
-```
-
-> **Note**: When using `--validate` with a sequence file (FASTA/FASTQ), the CLI returns exit code 0 (success) if deep validation passes, even though the file is not a tree format. This allows independent sequence validation in scripts.
-
-### Output Control
-
-```bash
-figtreekit tree.nwk -o existing.nex --force
-figtreekit tree.nwk -o existing.nex --no-clobber
-figtreekit tree.nwk -o out.nex --log-file figtreekit.log
-figtreekit tree.nwk -o out.nex --strip-annotations   # Strip bracket comments (NHX/bootstrap/posterior) to reduce file size
-```
-
-### Rendering
-
-FigTreeKit renders annotated Nexus files to PNG, PDF, SVG or JPEG through a patched FigTree v1.4.4 JAR that runs headless (no display server required). The PyPI distribution already bundles the pre-built patched JAR (`figtreekit/figtree_patched.jar`), so usually no extra setup is required:
-
-```bash
-figtreekit input.tre -o out.nex --render tree.png
-figtreekit input.tre -o out.nex --render tree.pdf --render-width 1600 --render-height 1000
-figtreekit input.tre -o out.nex --render tree.pdf --render-width 1600   # height falls back to the default 800
-figtreekit input.tre -o out.nex --render tree.svg
-```
-
-The format is inferred from the file extension; see Section 6 for the list of supported output formats.
-
-If you install from source or need to rebuild the patched JAR yourself, make sure that Java 8+ and Apache Ant are installed, then run:
-
-```bash
-figtreekit --check-figtree                    # Check whether a JAR is available and print its status
-figtreekit --setup-figtree                    # Download the source, apply the patches and compile
-figtreekit --setup-figtree --figtree-jar /path/to/figtree.jar  # Use an existing JAR
-```
-
-`--setup-figtree` downloads the official FigTree v1.4.4 source from GitHub, copies the four FigTreeKit patches from `_figtree_patch/src/figtree/` into the source tree (`treeviewer/treelayouts/RadialTreeLayout.java`, `treeviewer/decorators/AttributableDecorator.java`, `treeviewer/decorators/DiscreteColourDecorator.java` and `treeviewer/painters/ScaleAxisPainter.java`), patches `build.xml` (source/target levels) and the `javax.activation` dependency for modern JDKs (Java 9+), and finally runs `ant dist`. The compiled JAR defaults to `~/.figtreekit/figtree/dist/figtree.jar`; a JAR passed explicitly with `--figtree-jar` is recorded in `~/.figtreekit/figtree_path.txt`. See `_figtree_patch/README.md` for the equivalent manual build steps.
-
-### Config File
-
-```json
-{
-    "layout.layoutType": "POLAR",
-    "appearance.backgroundColour": "#FAFAFA",
-    "tipLabels.isShown": true,
-    "tipLabels.fontName": "Arial",
-    "tipLabels.fontSize": 10
-}
-```
-
-```bash
-figtreekit input.tre -o output.nex --config style.json
-```
-
-## Python API Usage
-
-### Basic Styling
-
-```python
-from figtreekit import FigTreeStyler, LayoutType, FontStyle
-
-styler = FigTreeStyler("tree.nwk")
-styler.set_layout(LayoutType.POLAR)
-styler.set_appearance(background_color="#FFFFFF", branch_line_width=2.0)
-styler.highlight_clade(["A", "B"], color="#FF0000")
-styler.set_clade_color(["A", "B"], color="#2196F3")
-styler.set_clade_color_all(["A", "B"], color="#2196F3")  # color all branches in subtree
-# Note: set_clade_color + highlight_clade on the same taxa will drop the
-# MRCA-level color to avoid FigTree ClassCastException.
-# Use set_clade_color_all() as the recommended alternative.
-styler.set_clade_font(["A"], font_name="Arial", font_style=FontStyle.BOLD, font_size=14)
-styler.set_tip_labels(is_shown=True, font_size=12)
-styler.set_node_labels(is_shown=True, display_attribute="height")
-styler.set_scale_bar(is_shown=True)
-styler.export("output.nex")
-styler.render("tree.png")
-```
-
-### Loading Trees
-
-```python
-# load_tree() auto-detects file path vs inline content
-styler = FigTreeStyler()
-styler.load_tree("tree.nwk")  # detected as file path
-styler.load_tree("((A:0.1,B:0.2):0.3,C:0.4);")  # detected as inline content
-```
-
-### Clade Info
-
-```python
-# Get detailed clade information
-info = styler.get_clade_info(["A", "B"])
-# Returns dict with MRCA terminals, terminal count, monophyly status, clade size, etc.
-```
-
-### Monophyly & Collapse
-
-```python
-# Check monophyly by exact taxa
-result = styler.check_monophyly(["A", "B", "C"])
-
-# Check by taxonomic group name (auto-detects format)
-result = styler.check_monophyly_by_group("Cyanobacteriales")
-result = styler.check_monophyly_by_group("LUCA")
-
-# Collapse clades
-styler.collapse_clade(["A", "B"], label="Clade1")
-styler.collapse_by_group("Cyanobacteriales")
-styler.collapse_by_group("Cyanobacteriales", label="Cyano")
-
-# Nested collapse: collapse inner and outer clades simultaneously
-# (automatically sorted by size, processed inner-first)
-styler.collapse_clade(["A", "B"], label="Inner")
-styler.collapse_clade(["A", "B", "C"], label="Outer")  # Both labels appear in output
-
-# Strip all bracket comments (NHX, bootstrap, posterior, etc.) to reduce output size
-styler.strip_annotations()
-```
-
-### Validation
-
-```python
-from figtreekit import validate_input_file, deep_validate_newick, deep_validate_fasta
-
-# File validation
-result = validate_input_file("tree.nwk")
-if not result["valid"]:
-    for err in result["errors"]:
-        print(err)
-
-# Deep Newick validation
-dv = deep_validate_newick(content, label="tree.nwk")
-for err in dv["errors"]:
-    print(err)
-
-# FASTA validation
-dv = deep_validate_fasta("seqs.fasta", expected_alphabet="DNA")
-```
-
-### Taxonomy
-
-```python
-from figtreekit import parse_taxonomy_auto, detect_taxonomy_format
-
-# Auto-detect and parse
-tax = parse_taxonomy_auto("GB_GCA_000252485.1_d_Bacteria_p_Cyanobacteriota_c_...")
-# {"domain": "Bacteria", "phylum": "Cyanobacteriota", ...}
-
-tax = parse_taxonomy_auto("d__Archaea;p__Euryarchaeota;s__")
-# {"domain": "Archaea", "phylum": "Euryarchaeota", "species": ""}
-
-# Apply settings from CLI arguments
-from figtreekit import apply_cli_args
-# apply_cli_args(styler, args)  # args from argparse.Namespace
-
-# Configure taxonomy parsing behavior
-styler.configure_taxonomy(
-    delimiter_mode="reverse",      # reverse / greedy / segment
-    table_sep=";",                 # format B separator
-    source_priority="table",       # table / embedded
-    mapping_file="taxonomy.tsv",
-    ignore_malformed=False,
-)
-
-# Taxonomy analysis with automatic monophyly detection (pattern and mapping_file are both optional; an omitted mapping_file falls back to the one set via configure_taxonomy())
-groups = styler.analyze_taxonomy(mapping_file="taxonomy.tsv", rank="phylum")
-# Returns monophyly info for each phylum
-
-# Analyze from mapping file (convenience method)
-groups = styler.analyze_taxonomy_from_mapping("taxonomy.tsv", rank="phylum")
-
-# Check taxonomy data completeness
-completeness = styler.check_taxonomy_completeness(mapping_file="taxonomy.tsv")
-```
-
-### Library Mode API
-
-These standardized-signature functions are intended for integration into third-party pipelines (Snakemake/Nextflow):
-
-```python
-from figtreekit import (
-    parse_taxonomy,        # Standardized taxonomy parsing
-    is_monophyletic,       # Monophyly detection
-    load_tree,             # Tree loading
-    cross_validate,        # Cross-validation
-    # Standardized exception hierarchy
-    PhyloFormatError,      # File format error (subclass of ParseError)
-    TaxonomyConflictError, # Taxonomy conflict (subclass of ValidationError)
-    MonophylyError,        # Monophyly analysis error (subclass of ValidationError)
-)
-
-# Parse taxonomy label (standardized signature)
-tax = parse_taxonomy("d__Bacteria;p__Cyanobacteriota", mode="reverse")
-# -> {"domain": "Bacteria", "phylum": "Cyanobacteriota"}
-
-# Detect monophyletic group (standardized signature; rooted is kept for signature
-# compatibility but currently has no effect)
-mono = is_monophyletic("tree.nwk", "Cyanobacteriota", rooted=True)
-# -> True / False
-
-# Load tree file (standardized signature)
-styler = load_tree("tree.nwk", validate=True)
-
-# Cross-validate tree and sequences (standardized signature)
-report = cross_validate("tree.nwk", "sequences.fasta", strict=True)
-# -> {"valid": True, "matched": 50, "tree_only": [], "seq_only": [], "errors": []}
-```
-
-## Troubleshooting
-
-### "File not found" error
-Ensure the input path exists and is a regular file (outside batch mode, the input must be a single file, not a directory).
-
-### "Multiple trees detected" error
-Use `--multi-tree` to specify handling strategy:
-- `--multi-tree first` — process only the first tree
-- `--multi-tree split` — process all trees with numeric suffixes
-- `--multi-tree ask` — print summary and abort with exit code 2 (default)
-
-### "Non-monophyletic group" warning
-The specified clade does not form a monophyletic group. By default the warning is logged, the collapse is skipped, and the remaining operations continue; pass `--strict` to abort instead of skipping (the run then exits with the data-error code 3).
-
-### "Negative branch length" critical error
-The tree contains negative branch lengths. Fix the tree before processing.
-
-### "Duplicate tip name" error
-Tree contains duplicate terminal node labels. Ensure all tip names are unique.
-
-### "Control character detected" error
-Node names contain control characters (C0/C1 control codes or Unicode bidi overrides). Remove these control characters from the input file before processing.
-
-### "Tree-sequence cross-validation FAILED" error
-Tree tip labels don't match sequence IDs. Use `--no-cross-check` to skip, or fix the labels to match.
-
-### Large tree performance
-For trees with >10,000 tips:
-- Use `--low-memory` mode
-- Ensure sufficient RAM for FigTree rendering (2-4 GB for >50k tips)
-- Install `psutil` for DEBUG-level memory logging
-
-## Exit Codes and Exceptions
-
-The exit codes are centrally defined by the `ExitCode` (`IntEnum`) in `figtreekit/_cli.py`; see the "Exit Codes" table earlier in this manual for the full list.
-
-### Exception Hierarchy
-
-| Exception | Base Class | Purpose |
-|-----------|------------|---------|
-| `FigTreeKitError` | `Exception` | Base class for all FigTreeKit exceptions |
-| `ParseError` | `FigTreeKitError` | Tree/sequence file parsing errors |
-| `ValidationError` | `FigTreeKitError` | Input validation failures |
-| `ExportError` | `FigTreeKitError` | Export/render errors |
-| `RenderError` | `ExportError` | Rendering failure (missing Java runtime, failed FigTree source download / Ant compilation, non-zero exit from the headless renderer) |
-| `PhyloFormatError` | `ParseError` | File format error (Library Mode API alias) |
-| `TaxonomyConflictError` | `ValidationError` | Taxonomy conflict (Library Mode API alias) |
-| `MonophylyError` | `ValidationError` | Monophyly analysis error (Library Mode API alias) |
-| `CompatibilityWarning` | `UserWarning` | FigTree compatibility warning |

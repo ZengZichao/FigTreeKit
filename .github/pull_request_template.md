@@ -23,5 +23,5 @@ Brief description of the changes.
 - [ ] Self-review of code completed
 - [ ] Docstrings added/updated (Google style)
 - [ ] Type hints added for public methods
-- [ ] Documentation updated (README_CN.md, README_EN.md, user manuals)
+- [ ] Documentation updated (paired CN/EN docs; `CHANGELOG.md` under `[Unreleased]` if user-visible)
 - [ ] No new linting errors (`flake8 figtreekit/ --max-line-length=100`)

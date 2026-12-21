@@ -16,7 +16,7 @@ Thank you for your interest in contributing to FigTreeKit! This document provide
 
 ## Code of Conduct
 
-This project and everyone participating in it is governed by our Code of Conduct. By participating, you are expected to uphold this code.
+This project and everyone participating in it is governed by our [Code of Conduct](CODE_OF_CONDUCT.md). By participating, you are expected to uphold this code.
 
 ## Getting Started
 
@@ -184,6 +184,24 @@ open htmlcov/index.html  # View coverage report
 
 ## Documentation
 
+The documentation set is indexed in [docs/README.md](docs/README.md):
+
+| Document | Scope |
+|----------|-------|
+| `README_EN.md`, `README_CN.md`, `README.md` | Project overview (English `README.md` mirrors `README_EN.md`) |
+| `docs/user_manual_EN.md`, `docs/user_manual_CN.md` | Complete CLI and Python API reference |
+| `docs/comparison_EN.md`, `docs/comparison_CN.md` | Feature comparison matrix |
+| `CHANGELOG.md` | Version history (Keep a Changelog format) |
+| `SECURITY.md` | Vulnerability reporting policy |
+| `CITATION.cff`, `codemeta.json` | Citation metadata |
+
+When changing behaviour, options, defaults, API signatures, or exit codes, update all affected paired documents in the same pull request:
+
+- Keep `README_CN.md` and `README_EN.md` structurally aligned.
+- Keep each CN/EN pair under `docs/` aligned section by section.
+- Use relative links for files inside the repository, and verify that heading anchors still resolve.
+- Update `CHANGELOG.md` under `[Unreleased]`.
+
 ### Docstrings
 
 All public methods must have docstrings in Google style:
@@ -224,11 +242,12 @@ def highlight_clade(
 
 ### README
 
-Update README_EN.md and README_CN.md when:
+Update README_EN.md, README_CN.md (and the `README.md` mirror) together with the relevant documents listed in [docs/README.md](docs/README.md) when:
 - Adding new features
 - Changing API
 - Fixing bugs
 - Updating dependencies
+- Changing CLI options, defaults, or exit codes
 
 ## Pull Request Process
 
@@ -299,7 +318,7 @@ Brief description of the changes.
 - [ ] Self-review of code completed
 - [ ] Docstrings added/updated
 - [ ] Type hints added
-- [ ] Documentation updated
+- [ ] Documentation updated (paired CN/EN docs; `CHANGELOG.md` under `[Unreleased]` if user-visible)
 ```
 
 ### Review Process
@@ -365,7 +384,7 @@ When reporting bugs, include:
 
 ### Example Bug Report
 
-```markdown
+~~~~markdown
 ## Bug Description
 Tree export fails when using polar layout with specific Newick format.
 
@@ -378,13 +397,13 @@ Tree export fails when using polar layout with specific Newick format.
 Should export successfully.
 
 ## Actual Behavior
-Raises TreeParsingError.
+Raises ParseError.
 
 ## Environment
 - Python 3.11.0
 - macOS 14.0
-- FigTreeKit 1.0.0
-- Biopython 1.81
+- FigTreeKit 1.1.4
+- Biopython 1.87
 
 ## Code Sample
 ```python
@@ -396,9 +415,9 @@ styler.export("output.nex")
 
 ## Error Message
 ```
-TreeParsingError: Failed to parse tree
+ParseError: Failed to parse tree
 ```
-```
+~~~~
 
 ## Feature Requests
 
@@ -415,14 +434,15 @@ When requesting features, include:
 For questions and discussions:
 - Use GitHub Discussions for general questions
 - Create an Issue for bug reports and feature requests
-- Join our community chat (if available)
+- See [docs/README.md](docs/README.md) for the documentation index
+- Report security issues privately as described in [SECURITY.md](SECURITY.md)
 
 ## Recognition
 
 Contributors will be recognized in:
-- README_EN.md / README_CN.md
-- GitHub contributors page
+- The GitHub contributors page
 - Release notes
+- The repository history of merged pull requests
 
 ## License
 
