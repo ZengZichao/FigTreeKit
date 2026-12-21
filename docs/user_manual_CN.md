@@ -1,22 +1,36 @@
 # FigTreeKit 用户手册
 
-[English](https://github.com/ZengZichao/FigTreeKit/blob/main/docs/user_manual_EN.md) | [中文文档](#)
+[English](user_manual_EN.md) | 中文 | [文档索引](README.md) | [项目主页](../README_CN.md)
 
 **版本**: 1.1.4 | **许可证**: GPL-2.0-or-later | **Python**: 3.11 | **平台**: macOS（Apple Silicon）与 Ubuntu Linux
 
 FigTreeKit 是一个 Python 库，以编程方式为 FigTree 可视化设置系统发育树的样式。它生成兼容 FigTree 的 Nexus 文件，完整支持 `[&!hilight]`、`[&!color]`、`[&!font]` 注解，支持分类学感知的类群折叠，并集成命令行图片渲染功能。
 
+## 目录
+
+- [1. 安装](#1-安装)
+- [2. 输入格式](#2-输入格式)
+- [3. 命令行接口 — 完整参考](#3-命令行接口--完整参考)
+- [4. Python API — 完整参考](#4-python-api--完整参考)
+- [5. 配置文件（JSON）](#5-配置文件json)
+- [6. 渲染](#6-渲染)
+- [7. 分类学分析工作流](#7-分类学分析工作流)
+- [8. 批量处理](#8-批量处理)
+- [9. 退出码](#9-退出码)
+- [10. 故障排除](#10-故障排除)
+- [11. FigTree 参数参考（--set 键名）](#11-figtree-参数参考--set-键名)
+
 ---
 
 ## 1. 安装
 
-### 从 PyPI 安装（推荐）
+### 1.1 从 PyPI 安装（推荐）
 
 ```bash
 pip install figtreekit
 ```
 
-### 从源码安装
+### 1.2 从源码安装
 
 ```bash
 git clone https://github.com/ZengZichao/FigTreeKit.git
@@ -24,16 +38,19 @@ cd FigTreeKit
 pip install -e .
 ```
 
-### 依赖项
+### 1.3 依赖项
 
 | 包 | 版本 | 必需 | 用途 |
 |---|------|------|------|
+| Python | >=3.11（CI 验证 3.11） | 是 | 运行时 |
 | biopython | >=1.80, <2.0 | 是 | 树解析（Bio.Phylo）；保留括号注释需要 ≥1.80 |
-| psutil | 任意 | 否 | 内存日志 |
+| psutil | 任意 | 否 | DEBUG 级内存日志 |
 | tqdm | 任意 | 否 | 进度条（批量模式） |
+| pillow | >=10.0（`figtreekit[render]`） | 否 | 栅格输出的背景/前景外观后处理 |
 | Java 8+ | 任意 | 否 | 通过 FigTree JAR 渲染图片 |
+| Apache Ant | 任意 | 否 | 从源码重新编译 FigTree JAR（`--setup-figtree`） |
 
-### 验证安装
+### 1.4 验证安装
 
 ```bash
 figtreekit --self-test
@@ -44,27 +61,29 @@ figtreekit --version
 
 ## 2. 输入格式
 
-### 树文件
+### 2.1 树文件
 
 | 格式 | 扩展名 | 描述 |
 |------|--------|------|
 | Newick | `.nwk`, `.newick`, `.tree`, `.tre`, `.treefile`, `.nh`, `.nhy`, `.nhx` | 标准系统发育树格式 |
 | Nexus | `.nex`, `.nexus`, `.nx` | 带元数据块的扩展格式 |
-| PhyloXML | `.xml`, `.phyloxml` | 基于 XML 的系统发育格式 |
+| PhyloXML | `.xml`, `.phyloxml` | 基于 XML 的系统发育格式（仅格式检测/校验识别；不可用于样式注入，`--validate` 以退出码 3 拒绝） |
 
-### 序列文件（可验证的格式；其中仅 FASTA/FASTQ 用于交叉验证）
+### 2.2 序列文件（可验证的格式；其中仅 FASTA/FASTQ 用于交叉验证）
 
-| 格式 | 扩展名 |
-|------|--------|
-| FASTA | `.fasta`, `.fa`, `.fas`, `.fna`, `.faa`, `.ffn`, `.frn` |
-| FASTQ | `.fastq`, `.fq` |
-| GenBank | `.gb`, `.gbk`, `.genbank` |
-| EMBL | `.embl` |
-| Stockholm | `.stockholm`, `.sto` |
-| Phylip | `.phylip`, `.phy` |
-| Clustal | `.clustal`, `.aln` |
+| 格式 | 扩展名 | 描述 |
+|------|--------|------|
+| FASTA | `.fasta`, `.fa`, `.fas`, `.fna`, `.faa`, `.ffn`, `.frn` | 标准序列格式；与树交叉验证仅支持 FASTA/FASTQ |
+| FASTQ | `.fastq`, `.fq` | 带质量值的测序读段 |
+| GenBank | `.gb`, `.gbk`, `.genbank` | GenBank 注释格式 |
+| EMBL | `.embl` | EMBL 序列格式 |
+| Stockholm | `.stockholm`, `.sto` | 多序列比对格式 |
+| Phylip | `.phylip`, `.phy` | Phylip 比对格式 |
+| Clustal | `.clustal`, `.aln` | Clustal 比对格式 |
 
-### 分类学映射文件
+> 序列格式仅用于 `--validate` 输入校验（其中 FASTA/FASTQ 还用于 `--sequences` 交叉验证），不用于树样式化。
+
+### 2.3 分类学映射文件
 
 两列 TSV/CSV 格式（自动检测），可带或不带表头：
 
@@ -77,7 +96,7 @@ GB_GCA_000252485.1	d__Bacteria;p__Cyanobacteriota;c__Cyanobacteriia;o__Cyanobact
 
 ## 3. 命令行接口 — 完整参考
 
-### 命令格式
+### 3.1 命令格式
 
 ```
 figtreekit [input] [-o OUTPUT] [OPTIONS]
@@ -85,16 +104,16 @@ figtreekit [input] [-o OUTPUT] [OPTIONS]
 
 `input` 可以是单个树文件或目录（批量模式）。
 
-### 3.1 通用选项
+### 3.2 通用选项
 
 | 选项 | 描述 |
 |------|------|
 | `-h`, `--help` | 显示帮助信息并退出 |
 | `--version` | 显示版本号、Git 提交哈希、Python 与依赖版本 |
 | `--self-test` | 运行内置诊断检查（11 项测试） |
-| `-v` | 详细输出（`-v` 为 INFO 级日志，`-vv` 为 DEBUG 级日志） |
-| `-q` | 安静模式（将日志级别提升至 ERROR，即同时抑制 WARNING 与 INFO；默认级别为 WARNING） |
-| `-o OUTPUT` | 输出 Nexus 文件路径（批量模式下为目录） |
+| `-v`, `--verbose` | 详细输出（`-v` 为 INFO 级日志，`-vv` 为 DEBUG 级日志） |
+| `-q`, `--quiet` | 安静模式（将日志级别提升至 ERROR，即同时抑制 WARNING 与 INFO；默认级别为 WARNING） |
+| `-o`, `--output OUTPUT` | 输出 Nexus 文件路径（批量模式下为目录） |
 | `--validate` | 仅验证输入文件（不生成输出） |
 | `--config FILE` | JSON 配置文件（见第 5 节） |
 | `--log-file FILE` | 将日志输出写入文件（UTF-8）。文件处理器本身设为 DEBUG，但记录会先按 `-v`/`-q` 决定的记录器级别过滤：仅在 `-vv` 下文件才包含全部级别，`-q` 时文件同样只保留 ERROR |
@@ -103,7 +122,7 @@ figtreekit [input] [-o OUTPUT] [OPTIONS]
 | `--strip-annotations` | 移除括号注释（NHX/bootstrap/posterior）以减小文件体积 |
 | `--low-memory` | 低内存模式（适用于 >10k 末端的大树） |
 
-### 3.2 布局选项
+### 3.3 布局选项
 
 | 选项 | 取值 | 默认值 | 描述 |
 |------|------|--------|------|
@@ -111,7 +130,7 @@ figtreekit [input] [-o OUTPUT] [OPTIONS]
 | `--expansion INT` | >= 0 | `50` | 布局扩展值 |
 | `--zoom FLOAT` | > 0 | `1.0` | 布局缩放因子 |
 
-### 3.3 外观选项
+### 3.4 外观选项
 
 | 选项 | 描述 |
 |------|------|
@@ -121,7 +140,7 @@ figtreekit [input] [-o OUTPUT] [OPTIONS]
 | `--foreground-color #RRGGBB` | 前景（分支）颜色 |
 | `--selection-color #RRGGBB` | 选择高亮颜色 |
 
-### 3.4 树根性与变换
+### 3.5 树根性与变换
 
 | 选项 | 描述 |
 |------|------|
@@ -132,7 +151,7 @@ figtreekit [input] [-o OUTPUT] [OPTIONS]
 | `--order {increasing,decreasing}` | 按节点密度排序分支 |
 | `--order-branches` | 启用分支排序（递增节点密度） |
 
-### 3.5 末端标签
+### 3.6 末端标签
 
 | 选项 | 描述 |
 |------|------|
@@ -143,7 +162,7 @@ figtreekit [input] [-o OUTPUT] [OPTIONS]
 | `--font-style 0-3` | 0=正常, 1=粗体, 2=斜体, 3=粗斜体 |
 | `--label-color #RRGGBB` | 末端标签颜色（内部通过 `set_tip_label_colors()` 写入 `!color` 注解；`tipLabels.color` 字面值在无头渲染下可能不生效） |
 
-### 3.6 节点标签
+### 3.7 节点标签
 
 | 选项 | 描述 |
 |------|------|
@@ -151,7 +170,7 @@ figtreekit [input] [-o OUTPUT] [OPTIONS]
 | `--node-labels-hide` | 隐藏节点标签 |
 | `--node-display-attribute ATTR` | 显示的属性（如 "height", "support"） |
 
-### 3.7 分支标签
+### 3.8 分支标签
 
 | 选项 | 描述 |
 |------|------|
@@ -159,7 +178,7 @@ figtreekit [input] [-o OUTPUT] [OPTIONS]
 | `--branch-labels-hide` | 隐藏分支标签 |
 | `--branch-display-attribute ATTR` | 显示的属性（如 "length", "posterior"） |
 
-### 3.8 比例尺与刻度轴
+### 3.9 比例尺与刻度轴
 
 | 选项 | 描述 |
 |------|------|
@@ -170,7 +189,7 @@ figtreekit [input] [-o OUTPUT] [OPTIONS]
 | `--root-age FLOAT` | 时间轴的根年龄（>= 0） |
 | `--scale-factor FLOAT` | 缩放因子（> 0） |
 
-### 3.9 极坐标布局
+### 3.10 极坐标布局
 
 | 选项 | 描述 |
 |------|------|
@@ -178,27 +197,27 @@ figtreekit [input] [-o OUTPUT] [OPTIONS]
 | `--root-angle DEG` | 根角度（0–360°） |
 | `--align-tip-labels` | 径向对齐末端标签（作用于 `--layout` 当前选定的布局：矩形、放射状或极坐标） |
 
-### 3.10 放射状布局
+### 3.11 放射状布局
 
 | 选项 | 描述 |
 |------|------|
 | `--radial-spread FLOAT` | 放射展开因子（>= 0） |
 
-### 3.11 矩形树布局
+### 3.12 矩形树布局
 
 | 选项 | 描述 |
 |------|------|
 | `--curvature INT` | 分支曲率（>= 0） |
 | `--root-length INT` | 根分支长度（像素，>= 0） |
 
-### 3.12 图例
+### 3.13 图例
 
 | 选项 | 描述 |
 |------|------|
 | `--legend-show` | 显示图例 |
 | `--legend-position {top,bottom,left,right}` | 图例位置（默认 top） |
 
-### 3.13 类群折叠
+### 3.14 类群折叠
 
 | 选项 | 描述 |
 |------|------|
@@ -218,7 +237,7 @@ figtreekit [input] [-o OUTPUT] [OPTIONS]
 --collapse-taxa "TaxonA,TaxonB,label=MyClade,type=cartoon"
 ```
 
-### 3.14 类群着色与高亮
+### 3.15 类群着色与高亮
 
 | 选项 | 描述 |
 |------|------|
@@ -245,7 +264,7 @@ figtreekit tree.nwk -o out.nex --color-clade "A,B,C:#2196F3" --color-all
 figtreekit tree.nwk -o out.nex --font-clade "A,B,C:Arial-BOLD-14"
 ```
 
-### 3.15 分类学分析
+### 3.16 分类学分析
 
 | 选项 | 描述 |
 |------|------|
@@ -260,14 +279,14 @@ figtreekit tree.nwk -o out.nex --font-clade "A,B,C:Arial-BOLD-14"
 | `--check-monophyly NAME` | 检查指定群是否为单系群。支持特殊标识符：LUCA/LACA/LBCA/root。可重复。 |
 | `--check-taxonomy` | 检查所有末端的分类学完整性并退出 |
 
-### 3.16 多树处理
+### 3.17 多树处理
 
 | 选项 | 描述 |
 |------|------|
 | `--multi-tree MODE` | 策略：`split`, `first`, `last`, `random`, `all`（= split）, `ask`（默认） |
 | `--seed N` | `--multi-tree random` 的随机种子 |
 
-### 3.17 序列交叉验证
+### 3.18 序列交叉验证
 
 | 选项 | 描述 |
 |------|------|
@@ -276,7 +295,7 @@ figtreekit tree.nwk -o out.nex --font-clade "A,B,C:Arial-BOLD-14"
 | `--no-cross-check` | 跳过树-序列交叉验证 |
 | `--skip-length-check` | 跳过序列长度一致性检查 |
 
-### 3.18 渲染
+### 3.19 渲染
 
 | 选项 | 描述 |
 |------|------|
@@ -285,7 +304,7 @@ figtreekit tree.nwk -o out.nex --font-clade "A,B,C:Arial-BOLD-14"
 | `--render-width PX` | 渲染宽度（像素，默认 1200） |
 | `--render-height PX` | 渲染高度（像素，默认 800） |
 
-### 3.19 FigTree 设置
+### 3.20 FigTree 设置
 
 | 选项 | 描述 |
 |------|------|
@@ -293,7 +312,7 @@ figtreekit tree.nwk -o out.nex --font-clade "A,B,C:Arial-BOLD-14"
 | `--check-figtree` | 检查 FigTree JAR 可用性和状态 |
 | `--figtree-jar PATH` | 指定已有的 FigTree JAR 路径 |
 
-### 3.20 高级：任意 FigTree 参数
+### 3.21 高级：任意 FigTree 参数
 
 | 选项 | 描述 |
 |------|------|
@@ -358,6 +377,7 @@ styler = FigTreeStyler()            # 空实例，稍后加载
 | 方法 | 参数 | 描述 |
 |------|------|------|
 | `set_tip_labels(**kwargs)` | `is_shown`, `font_name`, `font_size`, `font_style` | 末端标签设置。`color`、`align` 不是有效的映射键——它们会被原样写出为 FigTree 不识别的 `tipLabels.*` 设置（其中 `tipLabels.color` 字面值在无头渲染下可能不生效）；标签着色请用 `set_tip_label_colors()`，对齐请用 `set_align_tip_labels()` |
+| `set_tip_label_colors(color)` | `#RRGGBB` | 为每个末端标签写入 `[&!color=...]` 节点注解并设置 `colorAttribute="!color"` |
 | `set_node_labels(**kwargs)` | `is_shown`, `display_attribute`, `font_name`, `font_size` | 节点标签设置 |
 | `set_branch_labels(**kwargs)` | `is_shown`, `display_attribute`, `font_name`, `font_size` | 分支标签设置 |
 | `set_align_tip_labels(align=True)` | — | 按当前布局（矩形 / 放射状 / 极坐标）径向对齐末端标签 |
@@ -375,6 +395,13 @@ styler = FigTreeStyler()            # 空实例，稍后加载
 | 方法 | 参数 | 描述 |
 |------|------|------|
 | `set_legend(**kwargs)` | `is_shown`, `position` | 图例设置 |
+
+#### 节点装饰
+
+| 方法 | 参数 | 描述 |
+|------|------|------|
+| `set_node_bars(**kwargs)` | `is_shown` 及 FigTree `nodeBars.*` 映射键 | 节点条形装饰 |
+| `set_node_shapes(**kwargs)` | `is_shown` 及 FigTree `nodeShapes.*` 映射键 | 节点形状装饰 |
 
 #### 树属性
 
@@ -400,8 +427,8 @@ styler = FigTreeStyler()            # 空实例，稍后加载
 
 | 方法 | 描述 |
 |------|------|
-| `collapse_clade(taxon_names, label=None, collapse_type="collapse")` | 按分类单元名折叠 |
-| `cartoon_clade(taxon_names, label=None)` | 以 cartoon 样式折叠 |
+| `collapse_clade(taxon_names, label=None, collapse_type="collapse", allow_partial=False)` | 按分类单元名折叠 |
+| `cartoon_clade(taxon_names, label=None, allow_partial=False)` | 以 cartoon 样式折叠 |
 | `collapse_by_group(group_name, pattern=None, mapping_file=None, label=None, collapse_type="collapse")` | 按分类群名称折叠 |
 | `clear_collapses()` | 移除所有折叠注解 |
 | `get_collapses()` | 返回当前折叠列表 |
@@ -542,6 +569,8 @@ figtreekit --setup-figtree
 figtreekit --check-figtree
 ```
 
+`--setup-figtree` 会从 GitHub 下载 FigTree v1.4.4 官方源码，将 `_figtree_patch/src/figtree/` 中的四个补丁文件写入源码树（`treeviewer/treelayouts/RadialTreeLayout.java`、`treeviewer/decorators/AttributableDecorator.java`、`treeviewer/decorators/DiscreteColourDecorator.java`、`treeviewer/painters/ScaleAxisPainter.java`），针对现代 JDK 调整 `build.xml` 的 source/target 并修补 `DiscreteColourScaleDialog.java` 的 `javax.activation` 依赖，最后执行 `ant dist` 编译。编译产物默认保存到 `~/.figtreekit/figtree/dist/figtree.jar`；用 `--figtree-jar` 显式指定的 JAR 会被记录到 `~/.figtreekit/figtree_path.txt`。手动编译步骤详见 [`_figtree_patch/README.md`](../_figtree_patch/README.md)。
+
 ### 使用已有的 FigTree JAR
 
 ```bash
@@ -584,9 +613,7 @@ figtreekit tree.nwk -o out.nex \
 ### 完整 API 工作流
 
 ```python
-from figtreekit import FigTreeStyler, LayoutType
-from figtreekit.taxonomy import TaxonomyMapper, MonophylyAnalyzer
-from figtreekit._renderer import render_with_figtree
+from figtreekit import FigTreeStyler, LayoutType, render_with_figtree
 
 # 加载并配置
 styler = FigTreeStyler("tree.nwk")
@@ -628,6 +655,8 @@ figtreekit trees_dir/ -o output_dir/ --layout polar --config style.json --force
 | 2 | 用法错误 | 无效命令行参数、缺少输入 |
 | 3 | 数据错误 | 无效输入数据（格式错误的树、错误序列） |
 | 130 | 中断 | 用户按 Ctrl+C（SIGINT）或收到 SIGTERM |
+
+> 这些退出码由 `figtreekit/_cli.py` 中的 `ExitCode`（`IntEnum`）统一管理，数值与上表一致。
 
 ---
 
@@ -685,386 +714,3 @@ figtreekit trees_dir/ -o output_dir/ --layout polar --config style.json --force
 | `trees.orderType` | string | Increasing/Decreasing Node Density |
 
 > **注意**：极坐标角度以 FigTree 内部的滑块值存储。角度范围的存储值为 (360 − 角度) × 1000，因此 `--set polarLayout.angularRange=180000` 等于 180°，`--set polarLayout.angularRange=0` 等于 360°。根角度的内部表示另有偏移：实际存储值为 (角度 − 180) × 1000，因此 `--set polarLayout.rootAngle=90000` 等于 270°。Python API 的 `set_polar_layout(angular_range=180)` 直接接受角度值。
-# FigTreeKit 用户手册
-
-## 安装
-
-```bash
-pip install figtreekit
-```
-
-验证安装：
-```bash
-figtreekit --self-test
-```
-
-## 输入格式
-
-### 树文件
-
-| 格式 | 扩展名 | 描述 |
-|------|--------|------|
-| Newick | `.nwk`, `.newick`, `.tree`, `.tre`, `.treefile`, `.nh`, `.nhy`, `.nhx` | 标准系统发育树格式 |
-| Nexus | `.nex`, `.nexus`, `.nx` | 带元数据块的扩展格式 |
-| PhyloXML | `.xml`, `.phyloxml` | 基于 XML 的系统发育格式 |
-
-### 序列文件（可验证的格式；其中仅 FASTA/FASTQ 用于交叉验证）
-
-| 格式 | 扩展名 | 描述 |
-|------|--------|------|
-| FASTA | `.fasta`, `.fa`, `.fas`, `.fna`, `.faa`, `.ffn`, `.frn` | 标准序列格式 |
-| FASTQ | `.fastq`, `.fq` | 带质量值的测序读段 |
-| GenBank | `.gb`, `.gbk`, `.genbank` | GenBank 注释格式 |
-| EMBL | `.embl` | EMBL 序列格式 |
-| Stockholm | `.stockholm`, `.sto` | 多序列比对格式 |
-| Phylip | `.phylip`, `.phy` | Phylip 比对格式 |
-| Clustal | `.clustal`, `.aln` | Clustal 比对格式 |
-
-### 分类学映射文件
-
-两列 TSV/CSV 格式（自动检测）：
-
-有表头：
-```
-name	taxonomy
-GB_GCA_000252485.1	d__Bacteria;p__Cyanobacteriota;c__Cyanobacteriia;o__Cyanobacteriales;f__Prochloraceae;g__Prochloron;s__
-```
-
-无表头：
-```
-GB_GCA_000252485.1	d__Bacteria;p__Cyanobacteriota;c__Cyanobacteriia;o__Cyanobacteriales;f__Prochloraceae;g__Prochloron;s__
-```
-
-## 退出码
-
-| 代码 | 含义 | 描述 |
-|------|------|------|
-| 0 | 成功 | 所有操作成功完成 |
-| 1 | 运行时错误 | 依赖问题、自检失败、意外错误 |
-| 2 | 用法错误 | 无效命令行参数、缺少输入 |
-| 3 | 数据错误 | 无效输入数据（格式错误的树、错误序列） |
-| 130 | 中断 | 用户按 Ctrl+C（SIGINT）或收到 SIGTERM |
-
-> 这些退出码由 `figtreekit/_cli.py` 中的 `ExitCode`（`IntEnum`）统一管理，数值与上表完全一致。
-
-## 命令行用法
-
-### 基本命令
-
-```bash
-figtreekit input.tre -o output.nex
-figtreekit input.tre --validate
-figtreekit --version    # 显示版本号、Git 提交哈希、Python 与依赖版本
-figtreekit --self-test
-figtreekit --help
-```
-
-### 树样式
-
-```bash
-figtreekit input.tre -o out.nex --layout polar --tip-labels-show
-figtreekit input.tre -o out.nex --branch-width 2.0 --background-color "#FFFFFF"
-figtreekit input.tre -o out.nex --font-name Arial --font-size 12
-figtreekit input.tre -o out.nex --node-labels-show --node-display-attribute height
-```
-
-### 类群折叠
-
-```bash
-figtreekit tree.nwk -o out.nex --clade Cyanobacteriota
-figtreekit tree.nwk -o out.nex --clade Cyanobacteriota --strict
-figtreekit tree.nwk -o out.nex --clade Cyanobacteriota --clade Proteobacteria
-# 嵌套折叠：同时折叠内外类群
-figtreekit tree.nwk -o out.nex --clade Phylum --clade Class
-```
-
-### 树根性设置
-
-```bash
-figtreekit tree.nwk -o out.nex --rooted      # 设置为有根树
-figtreekit tree.nwk -o out.nex --unrooted    # 设置为无根树
-```
-
-### 多树处理
-
-```bash
-figtreekit multi.nex -o out.nex --multi-tree split
-figtreekit multi.nex -o out.nex --multi-tree first
-figtreekit multi.nex -o out.nex --multi-tree last
-figtreekit multi.nex -o out.nex --multi-tree random
-figtreekit multi.nex -o out.nex --multi-tree all    # 同 split
-```
-
-### 分类学配置
-
-```bash
-figtreekit tree.nwk -o out.nex --taxonomy-delimiter-mode greedy
-figtreekit tree.nwk -o out.nex --taxonomy-table-sep "|"
-figtreekit tree.nwk -o out.nex --taxonomy-source-priority table
-figtreekit tree.nwk -o out.nex --taxonomy-levels "k:kingdom,ss:subspecies"
-figtreekit tree.nwk -o out.nex --table-sep ","
-figtreekit tree.nwk -o out.nex --taxonomy-mapping-file taxonomy.tsv
-figtreekit tree.nwk -o out.nex --ignore-malformed
-```
-
-### 序列验证
-
-```bash
-figtreekit sequences.fasta --validate
-figtreekit sequences.fasta --validate --mol-type DNA
-figtreekit aligned.fasta --validate --skip-length-check
-figtreekit tree.nwk -o out.nex --sequences sequences.fasta
-figtreekit tree.nwk --validate --sequences sequences.fasta
-```
-
-> **注意**：对序列文件（FASTA/FASTQ）使用 `--validate` 时，深度验证通过后返回退出码 0（成功），即使该文件不是树格式。这允许在脚本中对序列文件进行独立的验证流程。
-
-### 输出控制
-
-```bash
-figtreekit tree.nwk -o existing.nex --force
-figtreekit tree.nwk -o existing.nex --no-clobber
-figtreekit tree.nwk -o out.nex --log-file figtreekit.log
-figtreekit tree.nwk -o out.nex --strip-annotations   # 移除括号注释（NHX/bootstrap/posterior）以减小文件体积
-```
-
-### 渲染
-
-FigTreeKit 通过基于 FigTree v1.4.4 修改的 JAR，将添加了注解的 Nexus 文件以无头方式（无需显示服务器）渲染为 PNG、PDF、SVG 或 JPEG。从 PyPI 安装的发行包已内置打过补丁的 JAR（`figtreekit/figtree_patched.jar`），通常无需额外设置：
-
-```bash
-figtreekit input.tre -o out.nex --render tree.png
-figtreekit input.tre -o out.nex --render tree.pdf --render-width 1600 --render-height 1000
-figtreekit input.tre -o out.nex --render tree.pdf --render-width 1600   # 高度取默认 800
-figtreekit input.tre -o out.nex --render tree.svg
-```
-
-渲染格式根据输出文件的扩展名自动推断；支持的格式列表见第 6 节。
-
-若从源码安装或需要重新编译 FigTree JAR，请确保已安装 Java 8+ 与 Apache Ant，然后运行：
-
-```bash
-figtreekit --check-figtree                    # 检查 JAR 是否可用并打印状态
-figtreekit --setup-figtree                    # 下载源码、应用补丁并编译
-figtreekit --setup-figtree --figtree-jar /path/to/figtree.jar  # 使用已有的 JAR
-```
-
-`--setup-figtree` 会从 GitHub 下载 FigTree v1.4.4 官方源码，将 `_figtree_patch/src/figtree/` 中的四个补丁文件写入源码树（`treeviewer/treelayouts/RadialTreeLayout.java`、`treeviewer/decorators/AttributableDecorator.java`、`treeviewer/decorators/DiscreteColourDecorator.java`、`treeviewer/painters/ScaleAxisPainter.java`），并针对现代 JDK（Java 9+）修补 `build.xml` 的 source/target 与 `javax.activation` 依赖，再执行 `ant dist` 编译。编译产物默认保存到 `~/.figtreekit/figtree/dist/figtree.jar`；用 `--figtree-jar` 显式指定的 JAR 会被记录到 `~/.figtreekit/figtree_path.txt`。手动编译步骤参见 `_figtree_patch/README.md`。
-
-### 配置文件
-
-```json
-{
-    "layout.layoutType": "POLAR",
-    "appearance.backgroundColour": "#FAFAFA",
-    "tipLabels.isShown": true,
-    "tipLabels.fontName": "Arial",
-    "tipLabels.fontSize": 10
-}
-```
-
-```bash
-figtreekit input.tre -o output.nex --config style.json
-```
-
-## Python API 用法
-
-### 基本样式
-
-```python
-from figtreekit import FigTreeStyler, LayoutType, FontStyle
-
-styler = FigTreeStyler("tree.nwk")
-styler.set_layout(LayoutType.POLAR)
-styler.set_appearance(background_color="#FFFFFF", branch_line_width=2.0)
-styler.highlight_clade(["A", "B"], color="#FF0000")
-styler.set_clade_color(["A", "B"], color="#2196F3")
-styler.set_clade_color_all(["A", "B"], color="#2196F3")  # 子树全部分支着色
-# 注意：set_clade_color + highlight_clade 作用于相同分类单元时，
-# MRCA 级别的颜色会被丢弃以避免 FigTree ClassCastException。
-# 推荐使用 set_clade_color_all() 替代。
-styler.set_clade_font(["A"], font_name="Arial", font_style=FontStyle.BOLD, font_size=14)
-styler.set_tip_labels(is_shown=True, font_size=12)
-styler.set_node_labels(is_shown=True, display_attribute="height")
-styler.set_scale_bar(is_shown=True)
-styler.export("output.nex")
-styler.render("tree.png")
-```
-
-### 加载树
-
-```python
-# load_tree() 可自动检测文件路径或内联内容
-styler = FigTreeStyler()
-styler.load_tree("tree.nwk")  # 自动检测为文件路径
-styler.load_tree("((A:0.1,B:0.2):0.3,C:0.4);")  # 自动检测为内联内容
-```
-
-### 类群信息查询
-
-```python
-# 获取类群详细信息
-info = styler.get_clade_info(["A", "B"])
-# 返回包含 MRCA 末端列表、末端数量、单系性、类群大小等信息的字典
-```
-
-### 单系性与折叠
-
-```python
-# 按精确分类单元检查单系性
-result = styler.check_monophyly(["A", "B", "C"])
-
-# 按分类群名称检查（自动检测格式）
-result = styler.check_monophyly_by_group("Cyanobacteriales")
-result = styler.check_monophyly_by_group("LUCA")
-
-# 折叠类群
-styler.collapse_clade(["A", "B"], label="Clade1")
-styler.collapse_by_group("Cyanobacteriales")
-styler.collapse_by_group("Cyanobacteriales", label="Cyano")
-
-# 嵌套折叠：同时折叠内外类群（自动按类群大小排序，内层优先处理）
-styler.collapse_clade(["A", "B"], label="Inner")
-styler.collapse_clade(["A", "B", "C"], label="Outer")  # Inner 和 Outer 都会出现在输出中
-
-# 移除树中所有括号注释（NHX、bootstrap、posterior 等），减小输出文件体积
-styler.strip_annotations()
-```
-
-### 验证
-
-```python
-from figtreekit import validate_input_file, deep_validate_newick, deep_validate_fasta
-
-# 文件验证
-result = validate_input_file("tree.nwk")
-if not result["valid"]:
-    for err in result["errors"]:
-        print(err)
-
-# 深度 Newick 验证
-dv = deep_validate_newick(content, label="tree.nwk")
-for err in dv["errors"]:
-    print(err)
-
-# FASTA 验证
-dv = deep_validate_fasta("seqs.fasta", expected_alphabet="DNA")
-```
-
-### 分类学
-
-```python
-from figtreekit import parse_taxonomy_auto, detect_taxonomy_format
-
-# 自动检测并解析
-tax = parse_taxonomy_auto("GB_GCA_000252485.1_d_Bacteria_p_Cyanobacteriota_c_...")
-# {"domain": "Bacteria", "phylum": "Cyanobacteriota", ...}
-
-tax = parse_taxonomy_auto("d__Archaea;p__Euryarchaeota;s__")
-# {"domain": "Archaea", "phylum": "Euryarchaeota", "species": ""}
-
-# 从 CLI 参数应用设置
-from figtreekit import apply_cli_args
-# apply_cli_args(styler, args)  # args 来自 argparse.Namespace
-
-# 配置分类学解析行为
-styler.configure_taxonomy(
-    delimiter_mode="reverse",      # reverse / greedy / segment
-    table_sep=";",                 # 格式 B 分隔符
-    source_priority="table",       # table / embedded
-    mapping_file="taxonomy.tsv",
-    ignore_malformed=False,
-)
-
-# 分类学分析并自动检测单系性（pattern 与 mapping_file 均可省略：省略 mapping_file 时回退到 configure_taxonomy() 设定的映射文件）
-groups = styler.analyze_taxonomy(mapping_file="taxonomy.tsv", rank="phylum")
-# 返回各门的单系性信息
-
-# 从映射文件分析（等价便捷方法）
-groups = styler.analyze_taxonomy_from_mapping("taxonomy.tsv", rank="phylum")
-
-# 检查分类学数据完整性
-completeness = styler.check_taxonomy_completeness(mapping_file="taxonomy.tsv")
-```
-
-### 库模式 API
-
-以下标准化签名函数适用于第三方工作流（Snakemake/Nextflow）集成：
-
-```python
-from figtreekit import (
-    parse_taxonomy,        # 标准化分类学解析
-    is_monophyletic,       # 单系性判定
-    load_tree,             # 树加载
-    cross_validate,        # 交叉验证
-    # 标准化异常体系
-    PhyloFormatError,      # 文件格式错误（继承自 ParseError）
-    TaxonomyConflictError, # 分类学冲突（继承自 ValidationError）
-    MonophylyError,        # 单系性分析错误（继承自 ValidationError）
-)
-
-# 解析分类学标签（标准化签名）
-tax = parse_taxonomy("d__Bacteria;p__Cyanobacteriota", mode="reverse")
-# -> {"domain": "Bacteria", "phylum": "Cyanobacteriota"}
-
-# 判定单系性（标准化签名；rooted 参数在当前版本不生效，保留仅为签名兼容）
-mono = is_monophyletic("tree.nwk", "Cyanobacteriota", rooted=True)
-# -> True / False
-
-# 加载树文件（标准化签名）
-styler = load_tree("tree.nwk", validate=True)
-
-# 交叉验证树与序列（标准化签名）
-report = cross_validate("tree.nwk", "sequences.fasta", strict=True)
-# -> {"valid": True, "matched": 50, "tree_only": [], "seq_only": [], "errors": []}
-```
-
-## 故障排除
-
-### "File not found" 错误
-确保输入路径存在且是常规文件（非批量模式下，输入须为单个文件而非目录）。
-
-### "Multiple trees detected" 错误
-使用 `--multi-tree` 指定处理策略：
-- `--multi-tree first` — 仅处理第一棵树
-- `--multi-tree split` — 处理所有树，输出带数字后缀
-- `--multi-tree ask` — 打印摘要并以退出码 2 中止（默认行为）
-
-### "Non-monophyletic group" 警告
-指定的类群不构成单系群。默认行为是记录警告并跳过该折叠，其余操作继续；加 `--strict` 时中止，并以数据错误退出码 3 退出。
-
-### "Negative branch length" 严重错误
-树包含负分支长度。处理前修复树。
-
-### "Duplicate tip name" 错误
-树包含重复的末端节点标签。确保所有末端名唯一。
-
-### "Control character detected" 错误
-节点名包含控制字符（C0/C1 控制码）或 Unicode 双向文本覆盖字符。请在处理前从输入文件中移除这些字符。
-
-### "Tree-sequence cross-validation FAILED" 错误
-树末端标签与序列 ID 不匹配。使用 `--no-cross-check` 跳过，或修复标签使其一致。
-
-### 大树性能
-超过 10,000 个末端的树：
-- 使用 `--low-memory` 模式
-- 确保 FigTree 渲染有足够内存（>50k 末端需 2-4 GB）
-- 安装 `psutil` 获取 DEBUG 级内存日志
-
-## 退出码与异常
-
-退出码定义见本文「退出码」一节（由 `figtreekit/_cli.py` 中的 `ExitCode`（`IntEnum`）统一管理）。
-
-### 异常体系
-
-| 异常类 | 基类 | 用途 |
-|--------|------|------|
-| `FigTreeKitError` | `Exception` | 所有 FigTreeKit 异常的基类 |
-| `ParseError` | `FigTreeKitError` | 树/序列文件解析错误 |
-| `ValidationError` | `FigTreeKitError` | 输入验证失败 |
-| `ExportError` | `FigTreeKitError` | 导出/渲染错误 |
-| `RenderError` | `ExportError` | 渲染失败（Java 运行时缺失、FigTree 源码下载/Ant 编译失败、无头渲染非零退出） |
-| `PhyloFormatError` | `ParseError` | 文件格式错误（库模式 API 别名） |
-| `TaxonomyConflictError` | `ValidationError` | 分类学冲突（库模式 API 别名） |
-| `MonophylyError` | `ValidationError` | 单系性分析错误（库模式 API 别名） |
-| `CompatibilityWarning` | `UserWarning` | FigTree 兼容性警告 |

@@ -11,7 +11,55 @@
 [![CI](https://github.com/ZengZichao/FigTreeKit/actions/workflows/ci.yml/badge.svg)](https://github.com/ZengZichao/FigTreeKit/actions/workflows/ci.yml)
 [![ORCID](https://img.shields.io/badge/ORCID-0000--0001--6553--970X-a6ce39?logo=orcid&logoColor=white)](https://orcid.org/0000-0001-6553-970X)
 
-[中文文档](https://github.com/ZengZichao/FigTreeKit/blob/main/README_CN.md) | [English](#)
+[中文](README_CN.md) | English
+
+---
+
+## Table of Contents
+
+- [Documentation Map](#documentation-map)
+- [Overview](#overview)
+- [Comparison with Existing Tools](#comparison-with-existing-tools)
+- [Installation](#installation)
+- [Quick Start](#quick-start)
+- [Taxonomy Analysis](#taxonomy-analysis)
+- [Multi-Tree Handling](#multi-tree-handling)
+- [Sequence Validation](#sequence-validation)
+- [Deep Input Validation](#deep-input-validation)
+- [Output Format](#output-format)
+- [Input Format Details](#input-format-details)
+- [Real-Time Logging](#real-time-logging)
+- [Command Line Interface](#command-line-interface)
+- [Python API Reference](#python-api-reference)
+- [Exit Codes and Exceptions](#exit-codes-and-exceptions)
+- [Operational Notes](#operational-notes)
+- [Large-Scale Data](#large-scale-data)
+- [FigTree Rendering Setup](#figtree-rendering-setup)
+- [Tested Environment](#tested-environment)
+- [Citation](#citation)
+- [License](#license)
+- [Contributing](#contributing)
+- [Security](#security)
+- [Contact & Maintainer](#contact--maintainer)
+- [Links](#links)
+
+---
+
+## Documentation Map
+
+| Document | English | 中文 |
+|----------|---------|------|
+| Project overview | [README_EN.md](README_EN.md) | [README_CN.md](README_CN.md) |
+| User manual | [docs/user_manual_EN.md](docs/user_manual_EN.md) | [docs/user_manual_CN.md](docs/user_manual_CN.md) |
+| Comparison matrix | [docs/comparison_EN.md](docs/comparison_EN.md) | [docs/comparison_CN.md](docs/comparison_CN.md) |
+| Changelog | [CHANGELOG.md](CHANGELOG.md) | — |
+| Contributing guide | [CONTRIBUTING.md](CONTRIBUTING.md) | — |
+| Code of Conduct | [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md) | — |
+| Security policy | [SECURITY.md](SECURITY.md) | — |
+| Citation metadata | [CITATION.cff](CITATION.cff) | — |
+| License | [LICENSE](LICENSE) | — |
+
+See [docs/README.md](docs/README.md) for the full documentation index.
 
 ---
 
@@ -74,14 +122,14 @@ pip install "figtreekit[render]"
 ```bash
 git clone https://github.com/ZengZichao/FigTreeKit.git
 cd FigTreeKit
-pip install -r requirements.txt
 pip install -e .
 ```
 
 ### Dependencies
 
-- **Required**: Python 3.11, Biopython (>=1.80, <2.0)
-- **Optional**: psutil (for memory logging), Java 8+ (for rendering)
+- **Required**: Python ≥ 3.11 (CI verifies Python 3.11), Biopython (>=1.80, <2.0)
+- **Optional**: psutil (DEBUG-level memory logging), tqdm (batch-mode progress bars), Pillow (`figtreekit[render]`, post-render appearance pass for raster output), Java 8+ (rendering), Apache Ant (building the FigTree JAR from source)
+- **Optional for benchmarking**: numpy, scipy (`figtreekit[benchmark]`)
 - **Tested on**: macOS (Apple Silicon) and Ubuntu Linux (CI runners), Python 3.11, all verified in continuous integration
 
 ### Self-Test
@@ -359,7 +407,7 @@ FigTreeKit injects annotations into the Newick tree string:
 | Single tree | `<output>.nex` (user-specified) |
 | Batch | `<input_stem>.nex` in output directory |
 | Multi-tree split | `<output>_tree1.nex`, `<output>_tree2.nex`, ... |
-| Collapsed clade | Same as input (clade replaced in-place) |
+| Collapsed clade | Written to `<output>.nex` given by `-o` (the target clade is replaced in the output tree) |
 
 ---
 
@@ -953,16 +1001,27 @@ figtreekit tree.nwk -o tree.nex --render tree.png --render-width 2000 --render-h
 figtreekit tree.nwk -o tree.nex --render tree.out --render-format PNG
 ```
 
-See [docs/user_manual_EN.md](docs/user_manual_EN.md) for detailed compilation instructions.
+See [docs/user_manual_EN.md](docs/user_manual_EN.md#6-rendering) and [`_figtree_patch/README.md`](_figtree_patch/README.md) for detailed compilation instructions.
 
 ---
 
-## Contact & Maintainer
+## Tested Environment
 
-- **Author**: Zeng Zichao (Shanghai Jiao Tong University)
-- **Email**: zengzichao@sjtu.edu.cn
-- **GitHub Issues**: https://github.com/ZengZichao/FigTreeKit/issues
-- **GitHub Discussions**: https://github.com/ZengZichao/FigTreeKit/discussions
+This software is developed and tested in the following environments:
+
+| OS | Python | Biopython | Status |
+|----|--------|-----------|--------|
+| macOS (Apple Silicon) | 3.11 | 1.87 / 1.88 | ✅ Pass (CI) |
+| Ubuntu Linux (CI runners) | 3.11 | 1.87 / 1.88 | ✅ Pass (CI) |
+| Windows | – | – | ⚠️ Not verified |
+
+> **Note**: Deployment environments verified in CI are macOS and Ubuntu with Python 3.11. The published benchmark and coverage figures were produced in a separate frozen environment (see `benchmarks/benchmark_meta.json`: macOS, Apple M5, Python 3.14.6, Biopython 1.87, Java 1.8.0_501) because the benchmark size ladder (from 50 to 10,000 tips) needs a newer interpreter than the deployment pin; both environment files ship in the release (`environment.yml` for deployment, `environment-benchmark.yml` for the benchmark). Compatibility with Windows, and with Python versions other than 3.11 (deployment) and 3.14.6 (benchmark), has not been verified.
+
+To reproduce the exact environment:
+```bash
+pip install figtreekit==1.1.4 biopython==1.87
+figtreekit --self-test
+```
 
 ---
 
@@ -1013,39 +1072,38 @@ When you redistribute FigTreeKit or the patched FigTree JAR, the copyleft terms 
 
 ---
 
+## Contributing
+
+Contributions are welcome! Please see [CONTRIBUTING.md](CONTRIBUTING.md) for guidelines and [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md) for the code of conduct.
+
+---
+
+## Security
+
+If you discover a potential security vulnerability, please follow the private reporting process in [SECURITY.md](SECURITY.md) rather than opening a public issue with exploit details.
+
+---
+
+## Contact & Maintainer
+
+- **Author**: Zeng Zichao (Shanghai Jiao Tong University)
+- **Email**: zengzichao@sjtu.edu.cn
+- **GitHub Issues**: https://github.com/ZengZichao/FigTreeKit/issues
+- **GitHub Discussions**: https://github.com/ZengZichao/FigTreeKit/discussions
+
+---
+
 ## Links
 
 - **Repository**: https://github.com/ZengZichao/FigTreeKit
 - **PyPI**: https://pypi.org/project/figtreekit/
 - **Zenodo Archive**: [![Zenodo DOI](https://img.shields.io/badge/Zenodo-10.5281%2Fzenodo.22043258-green)](https://doi.org/10.5281/zenodo.22043258) (auto-generated on each GitHub Release; see [.zenodo.json](.zenodo.json))
-- **Documentation**: [docs/user_manual_EN.md](docs/user_manual_EN.md)
+- **Documentation index**: [docs/README.md](docs/README.md)
+- **User manual**: [docs/user_manual_EN.md](docs/user_manual_EN.md)
+- **Comparison matrix**: [docs/comparison_EN.md](docs/comparison_EN.md)
+- **Changelog**: [CHANGELOG.md](CHANGELOG.md)
+- **Contributing guide**: [CONTRIBUTING.md](CONTRIBUTING.md)
+- **Security policy**: [SECURITY.md](SECURITY.md)
 - **FigTree**: http://tree.bio.ed.ac.uk/software/figtree/
 - **TreeViewer**: https://doi.org/10.1002/ece3.10873
 - **Biopython**: https://biopython.org/
-
----
-
-## Tested Environment
-
-This software is developed and tested in the following environments:
-
-| OS | Python | Biopython | Status |
-|----|--------|-----------|--------|
-| macOS (Apple Silicon) | 3.11 | 1.87 / 1.88 | ✅ Pass (CI) |
-| Ubuntu Linux (CI runners) | 3.11 | 1.87 / 1.88 | ✅ Pass (CI) |
-| Windows | – | – | ⚠️ Not verified |
-
-> **Note**: Deployment environments verified in CI are macOS and Ubuntu with Python 3.11. The published benchmark and coverage figures were produced in a separate frozen environment (see `benchmarks/benchmark_meta.json`: macOS, Apple M5, Python 3.14.6, Biopython 1.87, Java 1.8.0_501) because the benchmark size ladder (from 50 to 10,000 tips) needs a newer interpreter than the deployment pin; both environment files ship in the release (`environment.yml` for deployment, `environment-benchmark.yml` for the benchmark). Compatibility with Windows, and with Python versions other than 3.11 (deployment) and 3.14.6 (benchmark), has not been verified.
-
-To reproduce the exact environment:
-```bash
-pip install figtreekit==1.1.4 biopython==1.87
-figtreekit --self-test
-```
-
----
-
-## Contributing
-
-Contributions are welcome! Please see [CONTRIBUTING.md](https://github.com/ZengZichao/FigTreeKit/blob/main/CONTRIBUTING.md) for guidelines.
-

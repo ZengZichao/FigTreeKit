@@ -11,7 +11,55 @@
 [![CI](https://github.com/ZengZichao/FigTreeKit/actions/workflows/ci.yml/badge.svg)](https://github.com/ZengZichao/FigTreeKit/actions/workflows/ci.yml)
 [![ORCID](https://img.shields.io/badge/ORCID-0000--0001--6553--970X-a6ce39?logo=orcid&logoColor=white)](https://orcid.org/0000-0001-6553-970X)
 
-[English](https://github.com/ZengZichao/FigTreeKit/blob/main/README_EN.md) | [中文文档](#)
+[English](README_EN.md) | 中文
+
+---
+
+## 目录
+
+- [文档导航](#文档导航)
+- [概述](#概述)
+- [与现有工具对比](#与现有工具对比)
+- [安装](#安装)
+- [快速开始](#快速开始)
+- [分类学分析](#分类学分析)
+- [多树处理](#多树处理)
+- [序列验证](#序列验证)
+- [深度输入验证](#深度输入验证)
+- [输出格式](#输出格式)
+- [输入格式详情](#输入格式详情)
+- [实时日志](#实时日志)
+- [命令行接口](#命令行接口)
+- [Python API 参考](#python-api-参考)
+- [退出码与异常](#退出码与异常)
+- [操作说明](#操作说明)
+- [大规模数据](#大规模数据)
+- [FigTree 渲染设置](#figtree-渲染设置)
+- [测试环境](#测试环境)
+- [引用](#引用)
+- [许可证](#许可证)
+- [贡献](#贡献)
+- [安全](#安全)
+- [联系方式与维护者](#联系方式与维护者)
+- [链接](#链接)
+
+---
+
+## 文档导航
+
+| 文档 | English | 中文 |
+|------|---------|------|
+| 项目说明 | [README_EN.md](README_EN.md) | [README_CN.md](README_CN.md) |
+| 用户手册 | [docs/user_manual_EN.md](docs/user_manual_EN.md) | [docs/user_manual_CN.md](docs/user_manual_CN.md) |
+| 功能对比 | [docs/comparison_EN.md](docs/comparison_EN.md) | [docs/comparison_CN.md](docs/comparison_CN.md) |
+| 变更记录 | [CHANGELOG.md](CHANGELOG.md) | — |
+| 贡献指南 | [CONTRIBUTING.md](CONTRIBUTING.md) | — |
+| 行为准则 | [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md) | — |
+| 安全政策 | [SECURITY.md](SECURITY.md) | — |
+| 引用信息 | [CITATION.cff](CITATION.cff) | — |
+| 许可证 | [LICENSE](LICENSE) | — |
+
+完整文档索引见 [docs/README.md](docs/README.md)。
 
 ---
 
@@ -74,14 +122,14 @@ pip install "figtreekit[render]"
 ```bash
 git clone https://github.com/ZengZichao/FigTreeKit.git
 cd FigTreeKit
-pip install -r requirements.txt
 pip install -e .
 ```
 
 ### 依赖项
 
-- **必需**：Python 3.11，Biopython (>=1.80, <2.0)
-- **可选**：psutil（内存日志），Java 8+（渲染）
+- **必需**：Python ≥ 3.11（CI 验证 Python 3.11），Biopython (>=1.80, <2.0)
+- **可选**：psutil（DEBUG 级内存日志）、tqdm（批量模式进度条）、Pillow（`figtreekit[render]`，栅格输出的外观后处理）、Java 8+（渲染）、Apache Ant（从源码编译 FigTree JAR）
+- **基准测试可选**：numpy、scipy（`figtreekit[benchmark]`）
 - **测试平台**：macOS（Apple Silicon）与 Ubuntu Linux（CI 运行器），Python 3.11，均在持续集成中验证
 
 ### 自检
@@ -350,7 +398,7 @@ FigTreeKit 将注解注入到 Newick 树字符串中：
 | 单棵树 | `<output>.nex`（用户指定） |
 | 批量 | `<input_stem>.nex` 在输出目录中 |
 | 多树 split | `<output>_tree1.nex`、`<output>_tree2.nex`、... |
-| 折叠类群 | 同输入（类群就地替换） |
+| 折叠类群 | 写入 `-o` 指定的 `<output>.nex`（目标类群在输出树中就地替换） |
 
 ---
 
@@ -944,16 +992,27 @@ figtreekit tree.nwk -o tree.nex --render tree.png --render-width 2000 --render-h
 figtreekit tree.nwk -o tree.nex --render tree.out --render-format PNG
 ```
 
-编译步骤的详细说明见 [docs/user_manual_CN.md](docs/user_manual_CN.md)。
+编译步骤的详细说明见 [docs/user_manual_CN.md](docs/user_manual_CN.md#6-渲染) 与 [`_figtree_patch/README.md`](_figtree_patch/README.md)。
 
 ---
 
-## 联系方式与维护者
+## 测试环境
 
-- **作者**：曾子超（上海交通大学）
-- **邮箱**：zengzichao@sjtu.edu.cn
-- **GitHub Issues**：https://github.com/ZengZichao/FigTreeKit/issues
-- **GitHub Discussions**：https://github.com/ZengZichao/FigTreeKit/discussions
+本软件在以下环境中开发并测试：
+
+| 操作系统 | Python | Biopython | 状态 |
+|---------|--------|-----------|------|
+| macOS（Apple Silicon） | 3.11 | 1.87 / 1.88 | ✅ 通过（CI） |
+| Ubuntu Linux（CI 运行器） | 3.11 | 1.87 / 1.88 | ✅ 通过（CI） |
+| Windows | – | – | ⚠️ 未验证 |
+
+> **注意**：CI 中验证的部署环境为 macOS 与 Ubuntu（Python 3.11）。已发表的基准与覆盖率数字产自一个独立的冻结环境（见 `benchmarks/benchmark_meta.json`：macOS、Apple M5、Python 3.14.6、Biopython 1.87、Java 1.8.0_501），因为基准测试的规模梯度（从 50 到 10,000 末端）需要比部署锁定版本更新的解释器；两份 environment 文件随发布物一并提供（`environment.yml` 对应部署环境，`environment-benchmark.yml` 对应基准环境）。Windows，以及除 3.11（部署）与 3.14.6（基准）以外的 Python 版本，其兼容性均未经验证。
+
+复现完全一致的环境：
+```bash
+pip install figtreekit==1.1.4 biopython==1.87
+figtreekit --self-test
+```
 
 ---
 
@@ -1004,39 +1063,38 @@ FigTreeKit 是根据 **GNU 通用公共许可证第 2 版或更高版本（GPL-2
 
 ---
 
+## 贡献
+
+欢迎贡献！贡献指南请参阅 [CONTRIBUTING.md](CONTRIBUTING.md)，行为准则见 [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md)。
+
+---
+
+## 安全
+
+如发现潜在安全漏洞，请遵循 [SECURITY.md](SECURITY.md) 中的私下报告流程提交，不要在公开 Issue 中披露可利用细节。
+
+---
+
+## 联系方式与维护者
+
+- **作者**：曾子超（上海交通大学）
+- **邮箱**：zengzichao@sjtu.edu.cn
+- **GitHub Issues**：https://github.com/ZengZichao/FigTreeKit/issues
+- **GitHub Discussions**：https://github.com/ZengZichao/FigTreeKit/discussions
+
+---
+
 ## 链接
 
 - **代码仓库**：https://github.com/ZengZichao/FigTreeKit
 - **PyPI**：https://pypi.org/project/figtreekit/
 - **Zenodo 归档**：[![Zenodo DOI](https://img.shields.io/badge/Zenodo-10.5281%2Fzenodo.22043258-green)](https://doi.org/10.5281/zenodo.22043258)（每次 GitHub Release 自动生成，详见 [.zenodo.json](.zenodo.json)）
-- **文档**：[docs/user_manual_CN.md](docs/user_manual_CN.md)
+- **文档索引**：[docs/README.md](docs/README.md)
+- **用户手册**：[docs/user_manual_CN.md](docs/user_manual_CN.md)
+- **功能对比**：[docs/comparison_CN.md](docs/comparison_CN.md)
+- **变更记录**：[CHANGELOG.md](CHANGELOG.md)
+- **贡献指南**：[CONTRIBUTING.md](CONTRIBUTING.md)
+- **安全政策**：[SECURITY.md](SECURITY.md)
 - **FigTree**：http://tree.bio.ed.ac.uk/software/figtree/
 - **TreeViewer**：https://doi.org/10.1002/ece3.10873
 - **Biopython**：https://biopython.org/
-
----
-
-## 测试环境
-
-本软件在以下环境中开发并测试：
-
-| 操作系统 | Python | Biopython | 状态 |
-|---------|--------|-----------|------|
-| macOS（Apple Silicon） | 3.11 | 1.87 / 1.88 | ✅ 通过（CI） |
-| Ubuntu Linux（CI 运行器） | 3.11 | 1.87 / 1.88 | ✅ 通过（CI） |
-| Windows | – | – | ⚠️ 未验证 |
-
-> **注意**：CI 中验证的部署环境为 macOS 与 Ubuntu（Python 3.11）。已发表的基准与覆盖率数字产自一个独立的冻结环境（见 `benchmarks/benchmark_meta.json`：macOS、Apple M5、Python 3.14.6、Biopython 1.87、Java 1.8.0_501），因为基准测试的规模梯度（从 50 到 10,000 末端）需要比部署锁定版本更新的解释器；两份 environment 文件随发布物一并提供（`environment.yml` 对应部署环境，`environment-benchmark.yml` 对应基准环境）。Windows，以及除 3.11（部署）与 3.14.6（基准）以外的 Python 版本，其兼容性均未经验证。
-
-复现完全一致的环境：
-```bash
-pip install figtreekit==1.1.4 biopython==1.87
-figtreekit --self-test
-```
-
----
-
-## 贡献
-
-欢迎贡献！贡献指南请参阅 [CONTRIBUTING.md](https://github.com/ZengZichao/FigTreeKit/blob/main/CONTRIBUTING.md)。
-

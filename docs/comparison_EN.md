@@ -1,6 +1,6 @@
 # Feature Comparison Matrix
 
-[中文文档](https://github.com/ZengZichao/FigTreeKit/blob/main/docs/comparison_CN.md) | [English](#)
+[中文](comparison_CN.md) | English | [Docs index](README.md) | [Project README](../README_EN.md)
 
 Comparison of FigTreeKit with existing phylogenetic tree libraries and tools.
 
@@ -129,8 +129,10 @@ No other tree library offers this built-in verification.
 To verify these claims, run:
 
 ```bash
-# Install all tools
-pip install figtreekit dendropy ete3 biopython
+# Install FigTreeKit (install the other comparison tools in environments that support them)
+pip install figtreekit
+# For example, install ETE3 in a separate Python 3.8 environment
+# pip install ete3
 
 # Run FigTreeKit self-test
 figtreekit --self-test

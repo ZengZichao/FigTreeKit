@@ -3,6 +3,8 @@ include NOTICE
 include CITATION.cff
 include codemeta.json
 include CONTRIBUTING.md
+include CODE_OF_CONDUCT.md
+include SECURITY.md
 include CHANGELOG.md
 include environment.yml
 include environment-benchmark.yml

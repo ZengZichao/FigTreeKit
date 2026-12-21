@@ -1,6 +1,6 @@
 # 功能对比矩阵
 
-[English](https://github.com/ZengZichao/FigTreeKit/blob/main/docs/comparison_EN.md) | [中文文档](#)
+[English](comparison_EN.md) | 中文 | [文档索引](README.md) | [项目主页](../README_CN.md)
 
 FigTreeKit 与现有系统发育树工具与库的对比。
 
@@ -129,8 +129,10 @@ FigTreeKit 的导出过程不会修改内部树内容（`_tree_content`）。写
 如需验证以上声明，可运行：
 
 ```bash
-# 安装所有工具
-pip install figtreekit dendropy ete3 biopython
+# 安装 FigTreeKit（其余对比工具建议在各自支持的 Python 环境中安装）
+pip install figtreekit
+# 例如在单独的 Python 3.8 环境中安装 ETE3
+# pip install ete3
 
 # 运行 FigTreeKit 自检
 figtreekit --self-test

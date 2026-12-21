@@ -9,6 +9,16 @@ and Zenodo releases.
 
 ## [Unreleased]
 
+### Changed
+
+- **Documentation set normalized.** Added a central documentation index
+  (`docs/README.md`), bilingual documentation maps and tables of contents in
+  both READMEs, relative cross-document links, a conventional section order,
+  and a `CODE_OF_CONDUCT.md`. Removed the duplicated legacy manual appended to
+  `docs/user_manual_CN.md` and `docs/user_manual_EN.md`, merged its unique
+  details into the main manual, and aligned dependency and API tables with the
+  implementation and CLI help.
+
 ### Fixed
 
 - **`analyze_taxonomy()` ignored the mapping file set by `configure_taxonomy()`.**
@@ -147,7 +157,9 @@ Initial public releases: core styling, taxonomy-aware auditing, headless
 rendering integration, Docker self-test and tag-triggered PyPI publishing.
 See the `v1.0.0`–`v1.0.3` git tags for details.
 
+[Unreleased]: https://github.com/ZengZichao/FigTreeKit/compare/v1.1.4...HEAD
 [1.1.4]: https://github.com/ZengZichao/FigTreeKit/releases/tag/v1.1.4
 [1.1.3]: https://github.com/ZengZichao/FigTreeKit/releases/tag/v1.1.3
 [1.1.2]: https://github.com/ZengZichao/FigTreeKit/releases/tag/v1.1.2
 [1.1.1]: https://github.com/ZengZichao/FigTreeKit/releases/tag/v1.1.1
+[1.1.0]: https://github.com/ZengZichao/FigTreeKit/releases/tag/v1.1.0
